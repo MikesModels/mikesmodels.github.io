@@ -1,9 +1,16 @@
 :root{--page-bg:#1B1F27}
+/* No pull-to-refresh or page bounce: on phones a downward swipe means "step back". */
+html,body{overscroll-behavior:none}
 .gallery{position:relative;width:100%;height:100vh;height:100dvh;min-height:320px;overflow:hidden;background:#1B1F27;font-family:var(--font-body)}
 
 /* 1600×900 stage, scaled to cover the viewport; the world moves under a fixed camera */
-.g-stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;perspective:1000px;perspective-origin:50% 44%;overflow:hidden;background:#1B1F27}
-.g-world{position:absolute;left:800px;top:450px;width:0;height:0;transform-style:preserve-3d;transition:transform 1100ms cubic-bezier(.45,0,.2,1)}
+.g-stage{touch-action:pinch-zoom;position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;perspective:1000px;perspective-origin:50% 44%;overflow:hidden;background:#1B1F27}
+/* will-change: the hall is drawn once at a fixed detail level instead of being redrawn as surfaces come closer
+   on the first walk through (a big stall on large screens and weaker graphics chips). */
+.g-world{position:absolute;left:800px;top:450px;width:0;height:0;transform-style:preserve-3d;will-change:transform;transition:transform 1100ms cubic-bezier(.45,0,.2,1)}
+/* Distance shading. will-change keeps each shade on its own GPU layer for good: without it the browser makes
+   and drops about 30 layers at the start and end of every step, which is what made walking stutter. */
+.g-shade,[data-end-shade]{will-change:opacity}
 .g-shade{position:absolute;inset:0;background:#07090E;transition:opacity 1100ms cubic-bezier(.45,0,.2,1)}
 .g-case{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;cursor:pointer}
 .g-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 46%,rgba(7,9,14,0) 60%,rgba(7,9,14,.42) 100%)}

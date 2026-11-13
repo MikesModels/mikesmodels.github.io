@@ -152,13 +152,17 @@ etsy.addEventListener('click', () => {
   trackEtsyClick(item(state.sel)?.name ?? 'Etsy shop (from an empty case)', pad(state.sel + 1));
 });
 
+// Parts behind the camera are hidden (display:none) to keep the hall light. hideCam must never be ahead of
+// the camera, so a move lowers it at once; it is raised only once the camera has stopped. One bay behind
+// the camera stays shown, so a single step back never has to un-hide (and paint) anything mid-walk.
+const BEHIND = 760;
 let settle = 0;
 function move(patch: Partial<State>) {
-  const from = view(state).eq, to = view({ ...state, ...patch }).eq;
+  const to = view({ ...state, ...patch }).eq;
   clearTimeout(settle);
-  Object.assign(state, patch, { hideCam: Math.min(from, to) });
+  Object.assign(state, patch, { hideCam: Math.min(state.hideCam, to) });
   render();
-  settle = window.setTimeout(() => { state.hideCam = view(state).eq; render(); }, 1200);
+  settle = window.setTimeout(() => { state.hideCam = view(state).eq - BEHIND; render(); }, 1200);
 }
 function go(step: number) {
   step = Math.max(0, Math.min(cams(state.narrow).length - 1, step));
@@ -201,15 +205,21 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(state.step - 1); }
 });
 
-let acc = 0, lock = 0, accT = 0;
+// One step per scroll gesture. A trackpad flick (or a smooth-scrolling wheel) keeps sending shrinking
+// "momentum" events for a second or two, which used to walk several cases at once. After a step, input is
+// ignored until it pauses for 200ms, or, if it keeps coming, until the walk has played and a firm push
+// (not a fading momentum tail) arrives.
+let acc = 0, lastWheel = -1e9, armed = true, steppedAt = -1e9;
 window.addEventListener('wheel', e => {
   if (state.sel != null) return;
   e.preventDefault();
-  const now = Date.now();
-  if (now < lock) { acc = 0; return; }
-  acc += e.deltaY;
-  clearTimeout(accT); accT = window.setTimeout(() => { acc = 0; }, 220);
-  if (Math.abs(acc) >= 40) { go(state.step + (acc < 0 ? 1 : -1)); acc = 0; lock = now + 850; }
+  const now = e.timeStamp, dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
+  if (now - lastWheel > 200) { armed = true; acc = 0; }
+  lastWheel = now;
+  if (!armed && now - steppedAt > 1100 && Math.abs(dy) >= 30) armed = true;
+  if (!armed) return;
+  acc += dy;
+  if (Math.abs(acc) >= 40) { go(state.step + (acc < 0 ? 1 : -1)); acc = 0; armed = false; steppedAt = now; }
 }, { passive: false });
 
 // Touch: swipe up walks forward, swipe down steps back.
