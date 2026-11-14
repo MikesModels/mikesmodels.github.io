@@ -5,9 +5,9 @@ html,body{overscroll-behavior:none}
 
 /* 1600×900 stage, scaled to cover the viewport; the world moves under a fixed camera */
 .g-stage{touch-action:pinch-zoom;position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;perspective:1000px;perspective-origin:50% 44%;overflow:hidden;background:#1B1F27}
-/* will-change: the hall is drawn once at a fixed detail level instead of being redrawn as surfaces come closer
+/* The camera glide is animated by gallery.ts. will-change: the hall is drawn once at a fixed detail level instead of being redrawn as surfaces come closer
    on the first walk through (a big stall on large screens and weaker graphics chips). */
-.g-world{position:absolute;left:800px;top:450px;width:0;height:0;transform-style:preserve-3d;will-change:transform;transition:transform 1100ms cubic-bezier(.45,0,.2,1)}
+.g-world{position:absolute;left:800px;top:450px;width:0;height:0;transform-style:preserve-3d;will-change:transform}
 /* Distance shading. will-change keeps each shade on its own GPU layer for good: without it the browser makes
    and drops about 30 layers at the start and end of every step, which is what made walking stutter. */
 .g-shade,[data-end-shade]{will-change:opacity}
