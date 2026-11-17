@@ -1,5 +1,7 @@
 // Mike's Models forms mini-server (Cloudflare Worker).
 //   POST /submit   — a form from the site → checked → emailed to Mike (via Resend), photos attached.
+// The forms themselves (fields, labels, which are required, email subjects) are defined once, in
+// src/data/form-specs.ts, which the site uses too: the email always lists exactly what the form asked.
 //   GET  /approve  — from the "Approve & publish" button in a review email: shows a confirmation page.
 //   POST /approve  — publishes the review: adds it to src/data/reviews.json in the site repo, which redeploys the site.
 // The approve link is signed, and publishing needs a button press on the page, so email link-scanners can't approve.
@@ -23,16 +25,8 @@ export interface Env {
   CLICKS: KVNamespace; // Etsy click log: key c:<ISO time>:<random>, metadata { p: product, c: case }
 }
 
-type FormType = 'make' | 'solve' | 'review';
+import { FORMS, type FormType, type Review } from '../../src/data/form-specs';
 type Answer = { name: string; label: string; value: string };
-type Review = { id: string; name: string; product: string; rating: number; comment: string; date: string };
-
-// Same required fields as src/data/form-specs.ts — never trust the browser alone.
-const REQUIRED: Record<FormType, string[]> = {
-  make: ['name', 'email', 'title', 'description'],
-  solve: ['name', 'email', 'problem', 'purpose', 'use'],
-  review: ['name', 'email', 'product', 'rating', 'comment'],
-};
 const FILE_EXT = /\.(jpe?g|png|webp|gif|heic|heif|pdf|stl|3mf|step|stp|obj)$/i;
 const MAX_FILES = 6, MAX_EACH = 8 * 1024 * 1024, MAX_TOTAL = 20 * 1024 * 1024;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -159,20 +153,23 @@ async function submit(req: Request, env: Env, url: URL, cors: Record<string, str
   let payload: { form?: string; ref?: string; edit?: boolean; answers?: Answer[] };
   try { payload = JSON.parse(String(fd.get('payload') ?? '')); } catch { return json({ error: 'Bad form data.' }, 400, cors); }
   const form = payload.form as FormType;
-  if (!(form in REQUIRED)) return json({ error: 'Unknown form.' }, 400, cors);
+  if (!Object.hasOwn(FORMS, form)) return json({ error: 'Unknown form.' }, 400, cors);
+  const def = FORMS[form];
   const ref = String(payload.ref ?? '').replace(/[^A-Z0-9-]/gi, '').slice(0, 24) || 'MM-' + Date.now().toString(36).toUpperCase();
   const answers: Answer[] = (Array.isArray(payload.answers) ? payload.answers : []).slice(0, 40).map(a => ({
     name: String(a?.name ?? '').slice(0, 40), label: String(a?.label ?? '').slice(0, 120), value: String(a?.value ?? '').slice(0, 4000),
   }));
   const get = (n: string) => answers.find(a => a.name === n)?.value.trim() ?? '';
 
-  const missing = REQUIRED[form].filter(n => !get(n));
+  // Never trust the browser alone: check the required fields and email addresses again here.
+  const missing = def.fields.filter(f => f.required && !get(f.name)).map(f => f.label);
   if (missing.length) return json({ error: `Required fields are missing: ${missing.join(', ')}.` }, 400, cors);
-  if (!EMAIL_RE.test(get('email'))) return json({ error: 'That email address doesn’t look right.' }, 400, cors);
+  const badEmail = def.fields.find(f => f.email && get(f.name) && !EMAIL_RE.test(get(f.name)));
+  if (badEmail) return json({ error: 'That email address doesn’t look right.' }, 400, cors);
   const rating = form === 'review' ? parseInt(get('rating'), 10) : 0;
   if (form === 'review' && !(rating >= 1 && rating <= 5)) return json({ error: 'Pick a star rating.' }, 400, cors);
 
-  const files = form === 'review' ? [] : fd.getAll('files').filter((f): f is File => typeof f !== 'string');
+  const files = !def.files ? [] : fd.getAll('files').filter((f): f is File => typeof f !== 'string');
   if (files.length > MAX_FILES) return json({ error: `Attach up to ${MAX_FILES} files.` }, 400, cors);
   let total = 0;
   for (const f of files) {
@@ -183,22 +180,22 @@ async function submit(req: Request, env: Env, url: URL, cors: Record<string, str
 
   // ---- build the email ----
   const name = get('name'), edited = payload.edit ? 'Updated: ' : '';
-  const subject = form === 'make' ? `${edited}New project (Make it): ${get('title')} — ${name}`
-    : form === 'solve' ? `${edited}New project (Solve it) — ${name}`
-    : `${edited}New review: ${'★'.repeat(rating)} ${get('product')} — ${name}`;
+  const subject = edited + def.subject(get);
+  // The email lists every field of the form, in order, with the form's own labels: exactly what was filled in.
+  const rows: Answer[] = def.fields.map(f => ({ name: f.name, label: f.label, value: get(f.name) }));
   let approveUrl = '';
   if (form === 'review') {
     if (!env.APPROVE_SECRET) throw new Error('APPROVE_SECRET is not set');
-    const review: Review = { id: ref, name: name.slice(0, 40), product: get('product').slice(0, 80), rating, comment: get('comment').slice(0, 400), date: new Date().toISOString().slice(0, 10) };
+    const review: Review = { id: ref, name: name.slice(0, 40), cat: get('cat').slice(0, 40), rating, text: get('text').slice(0, 600), date: new Date().toISOString().slice(0, 10) };
     const d = b64url(JSON.stringify(review));
     approveUrl = `${url.origin}/approve?d=${d}&s=${await sign(d, env.APPROVE_SECRET)}`;
   }
-  const html = emailHtml(form, ref, !!payload.edit, answers, files.map(f => f.name), approveUrl);
-  const text = [subject, `Reference: ${ref}`, '', ...answers.filter(a => a.value).map(a => `${a.label}: ${a.value}`),
+  const html = emailHtml(def.title, form, ref, !!payload.edit, rows, files.map(f => f.name), approveUrl);
+  const text = [subject, `Reference: ${ref}`, '', ...rows.map(a => `${a.label}: ${a.value || '—'}`),
     files.length ? `\nAttached: ${files.map(f => f.name).join(', ')}` : '', approveUrl ? `\nApprove & publish: ${approveUrl}` : ''].join('\n');
   const attachments = await Promise.all(files.map(async f => ({ filename: f.name, content: bytesToB64(new Uint8Array(await f.arrayBuffer())) })));
 
-  const message = { from: env.FROM_EMAIL, to: [env.TO_EMAIL], reply_to: get('email'), subject: subject.slice(0, 200), html, text, attachments };
+  const message = { from: env.FROM_EMAIL, to: [env.TO_EMAIL], ...(get('email') ? { reply_to: get('email') } : {}), subject: subject.slice(0, 200), html, text, attachments };
   if (!env.RESEND_API_KEY) {
     if (env.DEV_MODE !== '1') throw new Error('RESEND_API_KEY is not set');
     devOutbox = [{ ...message, attachments: attachments.map(a => ({ filename: a.filename, bytes: Math.round(a.content.length * 0.75) })), approveUrl }];
@@ -259,7 +256,7 @@ async function approve(req: Request, env: Env) {
       if (put.status !== 409 || attempt === 1) throw new Error(`GitHub write ${put.status}: ${await put.text()}`);
     }
   }
-  return page('Published!', `${reviewCard(r)}<p>It’ll appear on the <a href="${esc(env.SITE_URL)}/about/">About page</a> in about a minute, once the site rebuilds.</p>`);
+  return page('Published!', `${reviewCard(r)}<p>It’ll appear in the <a href="${esc(env.SITE_URL)}/#about">reviews</a> in about a minute, once the site rebuilds.</p>`);
 }
 
 // ------------------------------------------------------------------ helpers
@@ -297,14 +294,13 @@ const fromB64url = (s: string) => fromB64(s.replace(/-/g, '+').replace(/_/g, '/'
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const stars = (n: number) => `<span style="color:#E8A132;font-size:20px;letter-spacing:2px">${'★'.repeat(n)}</span><span style="color:#C2C7D1;font-size:20px;letter-spacing:2px">${'★'.repeat(5 - n)}</span>`;
-const reviewCard = (r: Review) => `<div class="card"><p><strong>${esc(r.name)}</strong> — ${esc(r.product)}</p><p>${stars(r.rating)}</p><p>${esc(r.comment)}</p></div>`;
+const reviewCard = (r: Review) => `<div class="card"><p><strong>${esc(r.name)}</strong> — ${esc(r.cat)}</p><p>${stars(r.rating)}</p><p>${esc(r.text)}</p></div>`;
 
-function emailHtml(form: FormType, ref: string, edit: boolean, answers: Answer[], fileNames: string[], approveUrl: string) {
-  const heading = form === 'make' ? 'New custom project — Make it' : form === 'solve' ? 'New custom project — Solve it' : 'New review to approve';
-  const rows = answers.filter(a => a.value).map(a => `<tr><td style="padding:8px 12px 8px 0;color:#687082;vertical-align:top;white-space:nowrap">${esc(a.label)}</td><td style="padding:8px 0;color:#1B1F27;white-space:pre-wrap">${esc(a.value)}</td></tr>`).join('');
+function emailHtml(heading: string, form: FormType, ref: string, edit: boolean, answers: Answer[], fileNames: string[], approveUrl: string) {
+  const rows = answers.map(a => `<tr><td style="padding:8px 12px 8px 0;color:#687082;vertical-align:top;white-space:nowrap">${esc(a.label)}</td><td style="padding:8px 0;color:${a.value ? '#1B1F27' : '#9AA1AD'};white-space:pre-wrap">${a.value ? esc(a.value) : '—'}</td></tr>`).join('');
   const button = approveUrl ? `<p style="margin:24px 0 8px"><a href="${esc(approveUrl)}" style="display:inline-block;padding:12px 20px;background:#1F6FEB;color:#FFFFFF;text-decoration:none;border-radius:3px;font-weight:700">Approve &amp; publish</a></p><p style="color:#687082;font-size:13px;margin:0">Opens a confirmation page — nothing goes live until you press Publish there. To reject, just ignore this email.</p>` : '';
   const files = fileNames.length ? `<p style="color:#39404F">Attached: ${fileNames.map(esc).join(', ')}</p>` : '';
-  const reply = form === 'review' ? '' : '<p style="color:#687082;font-size:13px">Reply to this email to answer them directly.</p>';
+  const reply = !answers.some(a => a.name === 'email' && a.value) ? '' : '<p style="color:#687082;font-size:13px">Reply to this email to answer them directly.</p>';
   return `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#39404F;max-width:640px">
     <div style="background:#0C3A85;color:#FFFFFF;padding:16px 20px;border-radius:4px 4px 0 0"><div style="font-size:11px;letter-spacing:2px;color:#45D4FF;font-weight:700">MIKE'S MODELS · ${esc(ref)}${edit ? ' · UPDATED' : ''}</div><div style="font-size:20px;font-weight:700;margin-top:4px">${heading}</div></div>
     <div style="border:2px solid #39404F;border-top:0;padding:16px 20px;border-radius:0 0 4px 4px">

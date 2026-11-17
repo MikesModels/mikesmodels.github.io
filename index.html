@@ -1,140 +1,176 @@
 <!doctype html>
 <html lang="en">
 <head>
-<x-include src="head" title="Mike's Models — 3D prints, models &amp; custom orders" description="Mike's Models is a one-maker 3D modelling and printing shop. Fun toys and gadgets, DIY fixes and engineering projects, and custom designs made to order." theme="#8FB6F4"></x-include>
-<script>document.documentElement.classList.add('js')</script>
-<script type="module" src="/src/pages/home.ts"></script>
+<x-include src="head" title="Mike's Models · Your Personal Engineer" description="Mike's Models: 3D modeling and 3D printing. Custom designs made to order: send a spec for a quote, or describe an idea and design it together." theme="#0e1a2b"></x-include>
+<script type="module" src="/src/pages/lab.ts"></script>
 </head>
 <body>
-<div class="home-shell">
-<main class="scene home">
-  <x-include src="backdrop"></x-include>
+<a class="brand" href="#entrance"><b>Mike's Models</b><span class="lbl">Your Personal Engineer</span></a>
+<a class="btn btn-sm etsy" href="https://www.etsy.com/shop/MikesModelsShop" target="_blank" rel="noopener">Shop on Etsy &#8599;</a>
+<nav class="rail" aria-label="Walkthrough">
+<a href="#entrance" data-s="entrance"><span>Entrance</span><i></i></a>
+<a href="#custom" data-s="custom"><span>Custom design</span><i></i></a>
+<a href="#gallery" data-s="gallery"><span>Gallery</span><i></i></a>
+<a href="#about" data-s="about"><span>About + reviews</span><i></i></a>
+</nav>
+<div class="hint" id="hint" aria-hidden="true"></div>
+<div class="mnav"><button type="button" id="mUp" aria-label="Previous">&uarr;</button><button type="button" id="mDn" aria-label="Next">&darr;</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- Banner = site header -->
-  <header style="position:absolute;top:calc(4% + 14px);left:50%;transform:translateX(-50%);z-index:3;">
-    <div data-anim="banner" style="position:relative;padding-top:16px;transform-origin:50% 0;">
-      <div aria-hidden="true" style="position:absolute;top:0;left:9%;width:4px;height:20px;background:var(--slate-900);border-radius:2px;"></div>
-      <div aria-hidden="true" style="position:absolute;top:0;right:9%;width:4px;height:20px;background:var(--slate-900);border-radius:2px;"></div>
-      <div data-obst style="position:relative;display:flex;align-items:center;gap:clamp(16px,2.2vw,32px);padding:clamp(8px,1.2vh,14px) clamp(18px,2.4vw,36px);background:#FFFFFF;border-radius:2px;box-shadow:0 6px 0 rgba(27,31,39,.14);">
-        <div aria-hidden="true" style="position:absolute;top:8px;left:calc(9% - 3px);width:10px;height:10px;border-radius:50%;border:2px solid var(--slate-400);"></div>
-        <div aria-hidden="true" style="position:absolute;top:8px;right:calc(9% - 3px);width:10px;height:10px;border-radius:50%;border:2px solid var(--slate-400);"></div>
-        <h1 style="margin:0;line-height:0;">
-          <img src="/src/assets/img/logo-400.webp" srcset="/src/assets/img/logo-400.webp 400w, /src/assets/img/logo-800.webp 800w" sizes="(max-height: 511px) 184px, (min-height: 1022px) 368px, 36vh" width="368" height="184" alt="Mike's Models" fetchpriority="high" style="display:block;height:clamp(92px,18vh,184px);width:auto;">
-        </h1>
-      </div>
-    </div>
-  </header>
+<main>
+<section id="lab" aria-label="The lab">
+<i class="mk" id="entrance"></i><i class="mk" id="custom"></i><i class="mk" id="gallery"></i>
+<div class="stage">
+<x-include src="lab-world"></x-include>
 
-<!-- Mike stands midway between the Custom design and Gallery signs (31.5% of the table width). Full body, scaled so
-       his upper half matches the old waist-up crop (height 42% × 720/440); his legs show below the tablecloth. -->
-  <div aria-hidden="true" data-mike style="position:absolute;bottom:4.273%;left:calc(50% - 0.185 * min(1380px, max(88vw, 340px)));transform:translateX(-43%);height:68.727%;aspect-ratio:420/720;z-index:2;">
-    <x-include src="mike" full wave></x-include>
-  </div>
-
-  <!-- Table with cloth -->
-  <div aria-hidden="true" style="position:absolute;left:50%;transform:translateX(-50%);width:min(1380px,max(88vw,340px));top:68%;bottom:3%;z-index:3;">
-    <x-include src="table"></x-include>
-  </div>
-
-  <!-- On the table -->
-  <div style="position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(1380px,max(88vw,340px));z-index:5;pointer-events:none;">
-    <div class="home-wide-only" style="display:contents;">
-      <!-- Product displays: each group stays `hidden` (invisible, and not an obstacle for the speech bubble)
-           until it has a photo. To show one, remove `hidden` and replace its .ph placeholder(s) with
-           <img class="prop-img" src="/src/assets/products/…" alt="…">. -->
-      <!-- keychain rack -->
-      <div data-prop="keychains" hidden data-obst style="position:absolute;left:31.5%;bottom:29.5%;transform:translateX(-50%);width:clamp(100px,10.5vw,150px);height:clamp(112px,16vh,172px);pointer-events:auto;">
-        <div aria-hidden="true" style="position:absolute;left:6%;right:6%;bottom:-5px;height:10px;border-radius:50%;background:rgba(12,58,133,.4);filter:blur(4px);"></div>
-        <div aria-hidden="true" style="position:absolute;left:22%;right:22%;bottom:0;height:9px;background:var(--slate-700);border-radius:2px;"></div>
-        <div aria-hidden="true" style="position:absolute;left:50%;margin-left:-3px;width:6px;top:0;bottom:8px;background:var(--slate-700);"></div>
-        <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:6px;background:var(--slate-700);border-radius:2px;"></div>
-        <div style="position:absolute;top:6px;left:2px;right:2px;display:flex;justify-content:space-between;">
-          <div style="display:flex;flex-direction:column;align-items:center;">
-            <div style="width:2px;height:12px;background:var(--slate-500);"></div>
-            <div class="ph ph--circle" role="img" aria-label="Keychain" style="width:clamp(28px,3vw,44px);height:clamp(28px,3vw,44px);"></div>
-          </div>
-          <div style="display:flex;flex-direction:column;align-items:center;">
-            <div style="width:2px;height:22px;background:var(--slate-500);"></div>
-            <div class="ph ph--circle" role="img" aria-label="Keychain" style="width:clamp(28px,3vw,44px);height:clamp(28px,3vw,44px);"></div>
-          </div>
-          <div style="display:flex;flex-direction:column;align-items:center;">
-            <div style="width:2px;height:12px;background:var(--slate-500);"></div>
-            <div class="ph ph--circle" role="img" aria-label="Keychain" style="width:clamp(28px,3vw,44px);height:clamp(28px,3vw,44px);"></div>
-          </div>
-        </div>
-      </div>
-      <!-- display model on printed riser -->
-      <div data-prop="display-model" hidden data-obst style="position:absolute;left:68.5%;bottom:29.5%;transform:translateX(-50%);width:clamp(88px,9.5vw,136px);display:flex;flex-direction:column;align-items:center;pointer-events:auto;">
-        <div class="ph" role="img" aria-label="Display model" style="height:clamp(96px,15vh,160px);"><x-include src="ph-icon"></x-include><span>Display model</span></div>
-        <div aria-hidden="true" style="width:100%;height:clamp(22px,3vh,30px);background-color:#FFFFFF;background-image:var(--texture-layers-strong);border:2px solid var(--slate-700);border-radius:2px;"></div>
-        <div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:-5px;height:10px;border-radius:50%;background:rgba(12,58,133,.4);filter:blur(4px);z-index:-1;"></div>
-      </div>
-      <!-- flexi dragon, front -->
-      <div data-prop="flexi-dragon" hidden data-obst style="position:absolute;left:68.5%;bottom:23%;transform:translateX(-50%);width:clamp(120px,13vw,190px);height:clamp(56px,9vh,92px);pointer-events:auto;">
-        <div aria-hidden="true" style="position:absolute;left:4%;right:4%;bottom:-5px;height:12px;border-radius:50%;background:rgba(12,58,133,.42);filter:blur(4px);"></div>
-        <div class="ph" role="img" aria-label="Flexi dragon"><x-include src="ph-icon"></x-include><span>Flexi dragon</span></div>
-      </div>
-      <!-- trinkets -->
-      <div data-prop="trinkets" hidden data-obst style="position:absolute;left:31.5%;bottom:23%;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end;pointer-events:auto;">
-        <div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:-5px;height:10px;border-radius:50%;background:rgba(12,58,133,.4);filter:blur(4px);"></div>
-        <div class="ph" role="img" aria-label="Trinket" style="width:clamp(44px,4.8vw,70px);height:clamp(44px,4.8vw,70px);"><x-include src="ph-icon"></x-include><span>Trinket</span></div>
-        <div class="ph" role="img" aria-label="Trinket" style="width:clamp(36px,3.8vw,56px);height:clamp(36px,3.8vw,56px);"><x-include src="ph-icon"></x-include><span>Trinket</span></div>
-      </div>
-      <!-- Booth decor (not product spots): business cards, calipers, a succulent in a printed pot -->
-      <div data-obst aria-hidden="true" style="position:absolute;left:59%;bottom:29.6%;transform:translateX(-50%);width:clamp(46px,4.4vw,70px);pointer-events:auto;"><div aria-hidden="true" style="position:absolute;left:4%;right:4%;bottom:-5px;height:10px;border-radius:50%;background:rgba(12,58,133,.4);filter:blur(4px);"></div><svg viewBox="0 0 80 56" style="display:block;width:100%;height:auto;overflow:visible"><g transform="rotate(-7 40 24)"><rect x="15" y="6" width="54" height="32" rx="2" fill="#F6F7F9" stroke="#39404F" stroke-width="2"/></g><g transform="rotate(-2 40 24)"><rect x="12" y="4" width="56" height="34" rx="2" fill="#FFFFFF" stroke="#39404F" stroke-width="2"/><rect x="18" y="11" width="21" height="5" rx="1" fill="#01CBFE"/><rect x="41" y="11" width="20" height="5" rx="1" fill="#1F6FEB"/><rect x="18" y="22" width="34" height="2.6" rx="1" fill="#C2C7D1"/><rect x="18" y="27.5" width="25" height="2.6" rx="1" fill="#C2C7D1"/></g><path d="M8 36 H72 L69 52 H11 Z" fill="#39404F"/><path d="M8 36 H72 V40 H8 Z" fill="#5B6475"/></svg></div>
-      <div data-obst aria-hidden="true" style="position:absolute;left:24.5%;bottom:24.2%;transform:translateX(-50%) rotate(-4deg);width:clamp(66px,6.6vw,104px);pointer-events:auto;"><div aria-hidden="true" style="position:absolute;left:4%;right:4%;bottom:-5px;height:10px;border-radius:50%;background:rgba(12,58,133,.4);filter:blur(4px);"></div><svg viewBox="0 0 120 34" style="display:block;width:100%;height:auto"><rect x="4" y="12" width="112" height="8" rx="2" fill="#C2C7D1" stroke="#39404F" stroke-width="2"/><path d="M10 12 v5" stroke="#39404F" stroke-width=".8"/><path d="M15 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M20 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M25 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M30 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M35 12 v5" stroke="#39404F" stroke-width=".8"/><path d="M40 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M45 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M50 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M55 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M60 12 v5" stroke="#39404F" stroke-width=".8"/><path d="M65 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M70 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M75 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M80 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M85 12 v5" stroke="#39404F" stroke-width=".8"/><path d="M90 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M95 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M100 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M105 12 v3" stroke="#39404F" stroke-width=".8"/><path d="M4 12 V32 H12 L15 20" fill="#9199A8" stroke="#39404F" stroke-width="2" stroke-linejoin="round"/><rect x="34" y="3" width="34" height="21" rx="3" fill="#39404F"/><rect x="38" y="7" width="26" height="9" rx="1" fill="#C9E7C2"/><path d="M70 12 V32 H78 L75 20" fill="#9199A8" stroke="#39404F" stroke-width="2" stroke-linejoin="round"/></svg></div>
-      <div data-obst aria-hidden="true" style="position:absolute;left:76%;bottom:29.6%;transform:translateX(-50%);width:clamp(36px,3.4vw,54px);pointer-events:auto;"><div aria-hidden="true" style="position:absolute;left:4%;right:4%;bottom:-5px;height:10px;border-radius:50%;background:rgba(12,58,133,.4);filter:blur(4px);"></div><svg viewBox="0 0 60 80" style="display:block;width:100%;height:auto;overflow:visible"><path d="M30 44 C22 30 12 26 6 28 C12 36 20 42 30 46 Z" fill="#5CA86F" stroke="#39404F" stroke-width="1.5"/><path d="M30 44 C38 30 48 26 54 28 C48 36 40 42 30 46 Z" fill="#4F9A63" stroke="#39404F" stroke-width="1.5"/><path d="M30 46 C24 34 22 20 30 8 C38 20 36 34 30 46 Z" fill="#6FAE80" stroke="#39404F" stroke-width="1.5"/><path d="M30 46 C20 40 12 40 8 44 C16 48 24 48 30 47 Z" fill="#7CB88C" stroke="#39404F" stroke-width="1.5"/><path d="M30 46 C40 40 48 40 52 44 C44 48 36 48 30 47 Z" fill="#5E9E70" stroke="#39404F" stroke-width="1.5"/><path d="M12 46 H48 L44 76 H16 Z" fill="#E6F9FF" stroke="#39404F" stroke-width="2" stroke-linejoin="round"/><path d="M12.6 49 H47.4" stroke="#00ACE0" stroke-width=".8" opacity=".55"/><path d="M12.9 52 H47.1" stroke="#00ACE0" stroke-width=".8" opacity=".55"/><path d="M13.1 55 H46.9" stroke="#00ACE0" stroke-width=".8" opacity=".55"/><path d="M13.4 58 H46.6" stroke="#00ACE0" stroke-width=".8" opacity=".55"/><path d="M13.7 61 H46.3" stroke="#00ACE0" stroke-width=".8" opacity=".55"/><path d="M13.9 64 H46.0" stroke="#00ACE0" stroke-width=".8" opacity=".55"/><path d="M14.2 67 H45.8" stroke="#00ACE0" stroke-width=".8" opacity=".55"/><path d="M14.5 70 H45.5" stroke="#00ACE0" stroke-width=".8" opacity=".55"/><path d="M14.8 73 H45.2" stroke="#00ACE0" stroke-width=".8" opacity=".55"/><path d="M11 44 H49 V49 H11 Z" fill="#01CBFE" stroke="#39404F" stroke-width="2" stroke-linejoin="round"/></svg></div>
-    </div>
-
-    <!-- Sign nav: evenly spaced, standing mid-table -->
-    <nav aria-label="Main" class="home-signs">
-      <div data-obst class="home-sign" style="left:max(13%,52px);">
-        <a href="{{root}}custom-design/" data-key="custom" class="sign">
-          <span class="sign-tile"><x-icon name="pencil-ruler" size="26"></x-icon></span>
-          <span class="home-sign-label">Custom design</span>
-        </a>
-        <x-include src="sign-stand"></x-include>
-      </div>
-      <div data-obst class="home-sign" style="left:50%;">
-        <a href="{{root}}gallery/" data-key="gallery" class="sign">
-          <span class="sign-tile"><x-icon name="layout-grid" size="26"></x-icon></span>
-          <span class="home-sign-label">Gallery</span>
-        </a>
-        <x-include src="sign-stand"></x-include>
-      </div>
-      <div data-obst class="home-sign" style="left:min(87%,calc(100% - 52px));">
-        <a href="{{root}}about/" data-key="about" class="sign">
-          <span class="sign-tile"><x-icon name="message-circle" size="26"></x-icon></span>
-          <span class="home-sign-label">About / Contact</span>
-        </a>
-        <x-include src="sign-stand"></x-include>
-      </div>
-    </nav>
-  </div>
-
-  <!-- Mike's speech bubble: placed in open space by placeBubble() -->
-  <div data-bubble role="status" aria-live="polite" class="bubble home-bubble home-wide-only">
-    <strong class="bubble-title" data-msg-title>Welcome to Mike's Models!</strong>
-    <span class="bubble-body" data-msg-body>From fun toys and gadgets to DIY and engineering projects, I'm here to help! Select a sign to continue.</span>
-    <svg aria-hidden="true" style="position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;"><polygon data-tail-fill fill="#FFFFFF"></polygon><path data-tail-line fill="none" stroke="#39404F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path></svg>
-  </div>
-  <div role="status" aria-live="polite" class="bubble home-bubble-narrow home-narrow-only">
-    <strong data-msg-title>Welcome to Mike's Models!</strong>
-    <span data-msg-body>From fun toys and gadgets to DIY and engineering projects, I'm here to help! Select a sign to continue.</span>
-  </div>
-</main>
-<footer class="legal">
-  <span class="legal-full">© 2026 Mike's Models. All rights reserved.</span>
-  <span class="legal-full" aria-hidden="true">·</span>
-  <span class="legal-full">Est. 2026</span>
-  <span class="legal-full" aria-hidden="true">·</span>
-  <span class="legal-full">Mike's Models™ and its logo are trademarks of Mike's Models.</span>
-  <span class="legal-full" aria-hidden="true">·</span>
-  <span class="legal-full">Designs and photos may not be reproduced without permission.</span>
-  <span class="legal-full" aria-hidden="true">·</span>
-  <span class="legal-short">© 2026 Mike's Models™ · Est. 2026 · All rights reserved.</span>
-  <a href="mailto:mikes3dmodels@gmail.com">mikes3dmodels@gmail.com</a>
-</footer>
+<div class="hero split" id="hero">
+<div class="ht"><h1>Engineered <span>objects,</span><br>made by hand.</h1><div class="slog">Mike's Models &middot; Your Personal Engineer</div></div>
+<!-- The footage panel. For real footage, add <video muted loop playsinline autoplay poster="…" src="…"></video>
+     as the first child; it covers the animated stand-in. -->
+<div class="vid" role="img" aria-label="Animation of a part being 3D printed">
+<div class="stand"><div class="wire3d"></div><div class="pr"><div class="lyr"></div><div class="gan"><div class="noz"></div></div><div class="bed"></div></div></div>
+<div class="cap"><span>3D modeling &middot; 3D printing</span></div>
 </div>
+</div>
+<div class="cue" id="cue">Scroll to enter the lab<i></i></div>
+
+<div class="labui" id="labui">
+<div class="tt"><span class="lbl">The lab &middot; custom design</span><h2>Start a custom project</h2><p>Pick a side of the table.</p></div>
+<button type="button" class="pick2 l" data-side="l"><span class="lbl" style="color:var(--blue)">Left side &middot; blueprints</span><h3>Get started now</h3><p>You know what you need: files, sketches or exact sizes. Spec it and get a quote.</p><div class="go">Work at the blueprint side &rarr;</div></button>
+<button type="button" class="pick2 r" data-side="r"><span class="lbl" style="color:var(--orange)">Right side &middot; sketchbook</span><h3>Help me build it</h3><p>You have an idea or a problem. A few guided questions and we design it together.</p><div class="go">Work at the sketchbook side &rarr;</div></button>
+</div>
+
+<div class="slab" id="slab" aria-hidden="true"><div class="rb" style="top:50%;margin-top:-8px"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="tag2">Floor slab &middot; <b>L1 &rarr; B1</b></span></div>
+<div class="elev" id="elev" aria-hidden="true"><span class="lbl" style="color:var(--on-dark-muted)">Elevator</span><b id="flr">L1</b><i>&#9660;</i></div>
+
+<div class="base" id="base">
+<div class="helix"><div class="hx" id="bgc" aria-hidden="true"></div><div class="hx" id="hx"></div></div><div class="fog"></div>
+<div class="gui"><div class="tt"><span class="lbl">Lower lab &middot; gallery</span><h2>The work</h2></div>
+<div class="bot"><button type="button" class="btn btn-sm" id="gPrev" aria-label="Previous project">&larr;</button><span class="count" id="gCount">01 / 01</span><button type="button" class="btn btn-sm" id="gNext" aria-label="Next project">&rarr;</button><a class="btn btn-sm skip" href="#about">Skip gallery &darr;</a></div></div>
+</div>
+</div>
+</section>
+
+<!-- About + reviews -->
+<section id="about" aria-labelledby="about-h">
+<div class="ab">
+<aside class="ab-side">
+<div class="pinned"><span class="lbl">About</span><h2 id="about-h" style="font-size:30px;margin:6px 0 10px">Meet Mike</h2>
+<p class="ab-p"><b>I've been at this a while.</b> Over 5 years of 3D modeling across multiple modeling programs, and over 3 years of 3D printing.</p>
+<p class="ab-p"><b>Why Mike's Models?</b> I wanted to use my knowledge and skills to help people bring their visions to life.</p>
+<div class="ab-links"><a href="mailto:mikes3dmodels@gmail.com">mikes3dmodels@gmail.com</a><a href="https://www.etsy.com/shop/MikesModelsShop" target="_blank" rel="noopener">Etsy shop &#8599;</a></div>
+<a class="btn btn-sm" href="mailto:mikes3dmodels@gmail.com?subject=Hello%20from%20the%20Mike's%20Models%20site" style="margin-top:12px;width:100%;justify-content:center">Send me a message</a></div>
+<div class="pinned"><span class="lbl">Filter reviews</span>
+<div class="filters" style="margin-top:10px">
+<button type="button" class="chip" data-rc="all" aria-pressed="true">All</button><button type="button" class="chip" data-rc="custom" aria-pressed="false">Custom</button><button type="button" class="chip" data-rc="print" aria-pressed="false">Prints</button><button type="button" class="chip" data-rc="stl" aria-pressed="false">STLs</button>
+</div>
+<div class="filters" style="margin-top:8px"><button type="button" class="chip" data-rs="5" aria-pressed="false">5 &#9733;</button><button type="button" class="chip" data-rs="4" aria-pressed="false">4+ &#9733;</button>
+<select id="rvSort" aria-label="Sort reviews" style="width:auto;padding:7px;margin-left:auto"><option value="new">Newest</option><option value="hi">Highest</option><option value="lo">Lowest</option></select></div>
+<p class="lbl" id="rvSum" style="margin-top:10px"></p>
+<button type="button" class="btn btn-p" id="openRv" style="margin-top:10px;width:100%;justify-content:center">Leave a review</button></div>
+</aside>
+<div><span class="lbl">Reviews</span><h2 style="font-size:40px;margin:6px 0 4px">What people say</h2>
+<div class="rv-col" id="rvList"></div></div>
+</div>
+</section>
+</main>
+
+<footer><span>&copy; 2026 Mike's Models&trade;. All rights reserved.</span><span>Mike's Models &middot; Your Personal Engineer &middot; <a href="mailto:mikes3dmodels@gmail.com">mikes3dmodels@gmail.com</a> &middot; <a href="#entrance" class="top">Back to top &uarr;</a></span></footer>
+
+<!-- LEFT FORM: spec sheet ("Get started now"). Field names match src/data/form-specs.ts (spec). -->
+<div class="formwrap" id="fwL" aria-hidden="true">
+<form class="sheet bp" id="formL" novalidate aria-label="Get started now: custom project request">
+<div class="sheet-top"><span class="lbl">DWG <span class="reqno">MM-0000</span> &middot; Custom project request</span><button type="button" class="btn btn-sm" data-back>&larr; Back to the table <span class="kbd" style="background:transparent;color:#fff">Esc</span></button></div>
+<div class="f2">
+<label class="field"><span class="lbl">Name *</span><input name="name" autocomplete="name" maxlength="80"></label>
+<label class="field"><span class="lbl">Email *</span><input name="email" type="email" autocomplete="email" maxlength="120"></label>
+<label class="field"><span class="lbl">Project title *</span><input name="title" placeholder="Bracket, rev B" maxlength="120"></label>
+<div class="field w3"><span class="lbl">Files: STL, STEP, 3MF, OBJ, PDF drawings, photos</span>
+<label class="drop" id="drop"><input type="file" name="files" multiple hidden id="fileIn" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf,.stl,.3mf,.step,.stp,.obj"><b>Drop files here</b> or click to browse<div class="files" id="fileList"></div></label></div>
+<label class="field"><span class="lbl">Dimensions</span><input name="dims" placeholder="L x W x H mm" maxlength="120"></label>
+<label class="field"><span class="lbl">Quantity</span><input name="qty" type="number" min="1" value="1"></label>
+<label class="field"><span class="lbl">Needed by</span><input name="date" type="date"></label>
+<div class="field" role="radiogroup" aria-label="Material"><span class="lbl">Material</span><div class="seg"><label><input type="radio" name="mat" value="PLA" checked><span>PLA</span></label><label><input type="radio" name="mat" value="PETG"><span>PETG</span></label><label><input type="radio" name="mat" value="Silk PLA"><span>Silk PLA</span></label><label><input type="radio" name="mat" value="Advise me"><span>Advise me</span></label></div></div>
+<div class="field" role="group" aria-label="What do you need back?"><span class="lbl">What do you need back?</span><div class="seg"><label><input type="checkbox" name="out" value="Printed part" checked><span>Printed part</span></label><label><input type="checkbox" name="out" value="CAD files"><span>CAD files</span></label></div></div>
+<div class="field" role="radiogroup" aria-label="Fit-critical?"><span class="lbl">Fit-critical?</span><div class="seg"><label><input type="radio" name="tol" value="No" checked><span>No</span></label><label><input type="radio" name="tol" value="Yes, tight tolerances"><span>Yes, tight tolerances</span></label></div></div>
+<label class="field w3"><span class="lbl">Notes</span><textarea name="notes" rows="3" placeholder="Mating parts, loads, finish, anything that matters" maxlength="4000"></textarea></label>
+<input class="hp" name="mm_hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="ts w3"></div>
+<div class="err w3" id="errL" role="alert"></div>
+</div>
+<div class="titleblock"><span>SCALE NTS</span><span>REV A</span><span class="tbdate">DATE</span><span>SPEC BY YOU</span><div><button class="btn btn-p" type="submit">Send for quote &rarr;</button></div></div>
+<div class="stamp"><div class="big">RECEIVED</div><h3 style="font-size:24px">Request sent.</h3><p class="stamp-p">Reference <b class="ref"></b>. I'll reply by email.</p><button type="button" class="btn btn-p" data-back>Back to the table</button></div>
+</form>
+</div>
+
+<!-- RIGHT FORM: guided ("Help me build it"). Field names match src/data/form-specs.ts (guided). -->
+<div class="formwrap" id="fwR" aria-hidden="true">
+<form class="sheet sk" id="formR" novalidate aria-label="Help me build it: guided project request">
+<div class="sheet-top"><span class="lbl" style="color:var(--ink)">Sketchbook &middot; Design help request <span class="reqno">MM-0000</span></span><button type="button" class="btn btn-sm" data-back>&larr; Back to the table <span class="kbd">Esc</span></button></div>
+<div class="steps-bar" id="sbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+<div class="step on" data-n="1"><span class="lbl">Step 1 of 5</span><h3>What kind of thing is it?</h3><p class="q">Pick the closest one. No wrong answers.</p>
+<div class="tiles" role="radiogroup" aria-label="What kind of thing is it?">
+<label class="tile"><input type="radio" name="kind" value="Fix or replace a part"><span class="t"><span class="dot" style="background:var(--teal)"></span><b>Fix or replace a part</b><small>Something broke or got lost</small></span></label>
+<label class="tile"><input type="radio" name="kind" value="New gadget or tool"><span class="t"><span class="dot" style="background:var(--blue)"></span><b>New gadget or tool</b><small>Solve an everyday problem</small></span></label>
+<label class="tile"><input type="radio" name="kind" value="Gift or decor"><span class="t"><span class="dot" style="background:var(--orange)"></span><b>Gift or decor</b><small>Something personal or fun</small></span></label>
+<label class="tile"><input type="radio" name="kind" value="Business prototype"><span class="t"><span class="dot" style="background:var(--ink)"></span><b>Business prototype</b><small>Test an idea before production</small></span></label>
+<label class="tile"><input type="radio" name="kind" value="Something else"><span class="t"><span class="dot" style="background:var(--muted)"></span><b>Something else</b><small>Surprise me</small></span></label>
+</div></div>
+
+<div class="step" data-n="2"><span class="lbl">Step 2 of 5</span><h3>Tell me about it</h3><p class="q">What should it do, and where does it go?</p>
+<div style="display:grid;gap:14px">
+<label class="field"><span class="lbl">The problem or idea *</span><textarea name="idea" rows="4" maxlength="4000" placeholder="My headphones keep falling off the desk. I want a hook that clamps to the edge."></textarea></label>
+<label class="field"><span class="lbl">Photos (optional, up to 5)</span><input type="file" name="photos" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif" multiple></label>
+</div></div>
+
+<div class="step" data-n="3"><span class="lbl">Step 3 of 5</span><h3>How big is it?</h3><p class="q">A rough idea is plenty.</p>
+<div class="tiles" role="radiogroup" aria-label="How big is it?">
+<label class="tile"><input type="radio" name="size" value="Fits in your palm (up to ~8 cm)"><span class="t"><span class="dot" style="background:var(--teal);width:20px;height:20px"></span><b>Fits in your palm</b><small>Up to ~8 cm</small></span></label>
+<label class="tile"><input type="radio" name="size" value="Desk-sized (~8 to 25 cm)"><span class="t"><span class="dot" style="background:var(--orange);width:30px;height:30px"></span><b>Desk-sized</b><small>~8 to 25 cm</small></span></label>
+<label class="tile"><input type="radio" name="size" value="Bigger (over 25 cm)"><span class="t"><span class="dot" style="background:var(--blue);width:42px;height:42px"></span><b>Bigger</b><small>Over 25 cm, may print in parts</small></span></label>
+<label class="tile"><input type="radio" name="size" value="Not sure"><span class="t"><span class="dot" style="background:var(--muted);width:26px;height:26px"></span><b>Not sure</b><small>We'll figure it out</small></span></label>
+</div></div>
+
+<div class="step" data-n="4"><span class="lbl">Step 4 of 5 &middot; optional</span><h3>Sketch it</h3><p class="q">Doodles welcome. Stick figures count.</p>
+<div class="pad" id="pad"><canvas id="cv" aria-label="Sketch pad"></canvas><div class="tools" id="swatches"></div></div>
+</div>
+
+<div class="step" data-n="5"><span class="lbl">Step 5 of 5</span><h3>Where do I send ideas?</h3><p class="q">I'll reply with questions or a first concept.</p>
+<div class="step5">
+<label class="field"><span class="lbl">Name *</span><input name="name" autocomplete="name" maxlength="80"></label>
+<label class="field"><span class="lbl">Email *</span><input name="email" type="email" autocomplete="email" maxlength="120"></label>
+<div class="field" style="grid-column:1/-1"><span class="lbl">Budget</span><div class="tiles budget" role="radiogroup" aria-label="Budget">
+<label class="tile"><input type="radio" name="budget" value="Under $25"><span class="t"><b>Under $25</b></span></label>
+<label class="tile"><input type="radio" name="budget" value="$25–75"><span class="t"><b>$25&ndash;75</b></span></label>
+<label class="tile"><input type="radio" name="budget" value="$75–200"><span class="t"><b>$75&ndash;200</b></span></label>
+<label class="tile"><input type="radio" name="budget" value="Not sure"><span class="t"><b>Not sure</b></span></label></div></div>
+<div class="field" style="grid-column:1/-1"><span class="lbl">Your answers</span><div class="summary" id="summary"></div></div>
+</div></div>
+
+<input class="hp" name="mm_hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="ts"></div>
+<div class="err" id="errR" role="alert" style="margin-top:12px"></div>
+<div class="nav-steps"><button type="button" class="btn" id="rBack">&larr; Back</button><span class="hand" id="encourage" style="font-size:20px"></span><button type="button" class="btn btn-p" id="rNext">Next &rarr;</button></div>
+<div class="stamp"><div class="big">GOT IT</div><h3 style="font-size:24px">Your idea is on the desk.</h3><p class="stamp-p">Reference <b class="ref"></b>. I'll reply by email with questions or a first concept.</p><button type="button" class="btn btn-p" data-back>Back to the table</button></div>
+</form>
+</div>
+
+<div class="modal" id="pjModal" role="dialog" aria-modal="true" aria-label="Project"><div class="mcard" id="pjCard"></div></div>
+
+<!-- Leave a review. Field names match src/data/form-specs.ts (review). Published only after Mike approves it. -->
+<div class="modal" id="rvModal" role="dialog" aria-modal="true" aria-label="Leave a review">
+<form class="mcard" id="rvForm" novalidate>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">New review</span><button type="button" class="btn btn-g btn-sm" data-close>Close</button></div>
+<div class="field"><span class="lbl" id="pickL">Rating *</span><div class="pick" id="pick" role="radiogroup" aria-labelledby="pickL"></div><input type="hidden" name="rating"></div>
+<label class="field"><span class="lbl">Name * (shown with your review)</span><input name="name" maxlength="40" autocomplete="given-name"></label>
+<label class="field"><span class="lbl">Item bought *</span><select name="cat"><option value="">Choose one</option><option value="Custom design">Custom design</option><option value="Print">Print</option><option value="STL file">STL file</option></select></label>
+<label class="field"><span class="lbl">Review *</span><textarea name="text" rows="4" maxlength="600" placeholder="What did you get, and how did it turn out?"></textarea></label>
+<input class="hp" name="mm_hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="ts"></div>
+<div class="err" id="rvErr" role="alert"></div>
+<p class="lbl" style="text-transform:none;letter-spacing:0">Reviews appear here once Mike approves them.</p>
+<button class="btn btn-p" type="submit">Submit review</button>
+</form></div>
 </body>
 </html>

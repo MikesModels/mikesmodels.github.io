@@ -1,97 +1,74 @@
-// The three in-page forms. `required: true` shows the red asterisk and blocks sending until filled.
-// worker/src/index.ts keeps the same required list per form, so the server checks too.
-import type { Field, FormSpec } from '../lib/forms';
-import { PRODUCTS } from './products';
+// The site's three forms, field by field. This one file is shared by the site (src/pages/lab.ts, which
+// reads each field from the form on the page by its name) and the forms server (worker/src/index.ts, which
+// checks the required fields and lays out the email in this order, with these labels). So when a form changes:
+// change its fields in index.html, list them here, and redeploy the forms server; everything else follows.
+//
+// No imports here: the forms server bundles this file too.
 
-const contact: Field[] = [
-  { kind: 'text', name: 'name', label: 'Your name', required: true, autocomplete: 'name', maxLength: 80 },
-  { kind: 'email', name: 'email', label: 'Email', required: true, autocomplete: 'email', maxLength: 120, help: 'I’ll reply here.' },
-];
+export type FormType = 'spec' | 'guided' | 'review';
+export type FieldSpec = {
+  name: string;   // the form control's name attribute
+  label: string;  // shown in Mike's email
+  required?: boolean;
+  email?: boolean; // checked as an email address
+  files?: boolean; // file uploads: the value is the list of file names; the files are attached
+};
+export type FormDef = {
+  title: string;                                   // email heading
+  fields: FieldSpec[];
+  subject: (get: (name: string) => string) => string;
+  files: boolean;                                  // whether attachments are accepted
+};
 
-export const MAKE: FormSpec = {
-  type: 'make',
-  sections: [
-    { title: 'Your contact details', fields: contact },
-    {
-      title: 'The project',
-      fields: [
-        { kind: 'text', name: 'title', label: 'What is it?', required: true, maxLength: 120, placeholder: 'e.g. Replacement drawer handle' },
-        { kind: 'textarea', name: 'description', label: 'Overall description', required: true, rows: 6, help: 'Be as specific as you can, and include every dimension or number you know — sizes, hole spacing, thickness, how many you need, the weight it has to hold.' },
-      ],
-    },
-    {
-      title: 'Limits and preferences',
-      fields: [
-        { kind: 'textarea', name: 'limits', label: 'Limitations and restrictions', rows: 4, help: 'Anything the design has to work within: space it must fit, parts it must clear or attach to, maximum size or weight, heat, outdoor use, budget.' },
-        { kind: 'textarea', name: 'preferences', label: 'Colour, material and other preferences', rows: 3, help: 'Colours, material (e.g. PLA, PETG, flexible), finish, or anything else you’d like or need.' },
-        { kind: 'text', name: 'deadline', label: 'Preferred deadline', maxLength: 80, placeholder: 'e.g. by November 20, within a month, no rush' },
-      ],
-    },
-    { title: 'Images and files', fields: [{ kind: 'files', name: 'files', label: 'Photos, sketches or model files', help: 'A photo with a ruler or coin for scale helps a lot.' }] },
-  ],
-  submitLabel: 'Send my project',
-  thanks: {
-    title: 'Got it — thanks!',
-    body: 'Your project is on my desk. I’ll look it over and reply by email.',
-    another: 'Start another project',
+export const FORMS: Record<FormType, FormDef> = {
+  // "Get started now": the blueprint spec sheet.
+  spec: {
+    title: 'New custom project: Get started now',
+    files: true,
+    subject: get => `New project (Get started now): ${get('title')} — ${get('name')}`,
+    fields: [
+      { name: 'name', label: 'Name', required: true },
+      { name: 'email', label: 'Email', required: true, email: true },
+      { name: 'title', label: 'Project title', required: true },
+      { name: 'files', label: 'Files', files: true },
+      { name: 'dims', label: 'Dimensions' },
+      { name: 'qty', label: 'Quantity' },
+      { name: 'date', label: 'Needed by' },
+      { name: 'mat', label: 'Material' },
+      { name: 'out', label: 'What do you need back?' },
+      { name: 'tol', label: 'Fit-critical?' },
+      { name: 'notes', label: 'Notes' },
+    ],
+  },
+  // "Help me build it": the five-step sketchbook.
+  guided: {
+    title: 'New custom project: Help me build it',
+    files: true,
+    subject: get => `New project (Help me build it): ${get('kind')} — ${get('name')}`,
+    fields: [
+      { name: 'kind', label: 'What kind of thing is it?', required: true },
+      { name: 'idea', label: 'The problem or idea', required: true },
+      { name: 'photos', label: 'Photos', files: true },
+      { name: 'size', label: 'How big is it?', required: true },
+      { name: 'sketch', label: 'Sketch', files: true },
+      { name: 'name', label: 'Name', required: true },
+      { name: 'email', label: 'Email', required: true, email: true },
+      { name: 'budget', label: 'Budget' },
+    ],
+  },
+  // "Leave a review". Published only after Mike approves it from the email.
+  review: {
+    title: 'New review to approve',
+    files: false,
+    subject: get => `New review: ${'★'.repeat(Math.max(0, Math.min(5, parseInt(get('rating'), 10) || 0)))} ${get('cat')} — ${get('name')}`,
+    fields: [
+      { name: 'rating', label: 'Rating', required: true },
+      { name: 'name', label: 'Name', required: true },
+      { name: 'cat', label: 'Item bought', required: true },
+      { name: 'text', label: 'Review', required: true },
+    ],
   },
 };
 
-export const SOLVE: FormSpec = {
-  type: 'solve',
-  sections: [
-    { title: 'Your contact details', fields: contact },
-    {
-      title: 'The problem',
-      fields: [
-        { kind: 'textarea', name: 'problem', label: 'What problem are you trying to solve?', required: true, rows: 4, help: 'What’s broken, missing or in the way?' },
-        { kind: 'textarea', name: 'purpose', label: 'What should the finished part do?', required: true, rows: 4, help: 'Describe the job it needs to do, not the shape — we’ll work that out together.' },
-        { kind: 'textarea', name: 'use', label: 'Where and how will it be used?', required: true, rows: 3, help: 'Indoors or outside, heat, weight it holds, how often it’s handled…' },
-      ],
-    },
-    {
-      title: 'Limits and preferences',
-      fields: [
-        { kind: 'textarea', name: 'limits', label: 'Limitations and restrictions', rows: 4, help: 'Anything it has to work within: roughly how much space it has, what it must clear or attach to, weight it holds, heat, outdoor use. Rough is fine.' },
-        { kind: 'textarea', name: 'preferences', label: 'Colour, material and other preferences', rows: 3, help: 'Colours, material (e.g. PLA, PETG, flexible), looks, or anything else you’d like or need.' },
-        { kind: 'textarea', name: 'tried', label: 'What have you tried so far?', rows: 3 },
-        { kind: 'select', name: 'budget', label: 'Budget', options: ['Under $25', '$25–$50', '$50–$100', '$100+'], placeholder: 'Not sure yet' },
-        { kind: 'text', name: 'deadline', label: 'Preferred deadline', maxLength: 80, placeholder: 'e.g. by November 20, within a month, no rush' },
-      ],
-    },
-    { title: 'Photos', fields: [{ kind: 'files', name: 'files', label: 'Photos of the problem or the space', help: 'Show me what you’re dealing with — a few angles help.' }] },
-  ],
-  submitLabel: 'Send my problem',
-  thanks: {
-    title: 'Thanks — let’s figure it out.',
-    body: 'I’ll read through it, sketch a few ideas and email you to talk them over.',
-    another: 'Start another project',
-  },
-};
-
-export const REVIEW: FormSpec = {
-  type: 'review',
-  sections: [
-    {
-      title: 'About you',
-      fields: [
-        { kind: 'text', name: 'name', label: 'Your name', required: true, autocomplete: 'name', maxLength: 40, help: 'Shown with your review, e.g. “Priya S.”' },
-        { kind: 'email', name: 'email', label: 'Email', required: true, autocomplete: 'email', maxLength: 120, help: 'Never shown. Only used if I need to follow up.' },
-      ],
-    },
-    {
-      title: 'Your review',
-      fields: [
-        { kind: 'select', name: 'product', label: 'What did you buy?', required: true, options: [...PRODUCTS.map(p => p.name), 'Custom order', 'Something else'], placeholder: 'Pick one' },
-        { kind: 'rating', name: 'rating', label: 'Your rating', required: true },
-        { kind: 'textarea', name: 'comment', label: 'Your review', required: true, rows: 4, maxLength: 400, help: 'What did you like? What could be better?' },
-      ],
-    },
-  ],
-  submitLabel: 'Post my review',
-  thanks: {
-    title: 'Thanks for the review!',
-    body: 'I read every review before it goes up, so it’ll appear on this board once I’ve approved it.',
-    another: 'Leave another review',
-  },
-};
+/** A published review, as stored in src/data/reviews.json (the forms server adds approved ones there). */
+export type Review = { id: string; name: string; cat: string; rating: number; text: string; date: string };

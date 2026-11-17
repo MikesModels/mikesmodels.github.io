@@ -1,0 +1,48 @@
+/* Mike's Models — Lab Blueprint — generated from tokens.json */
+:root{
+  --paper:#f4f6f9;
+  --white:#ffffff;
+  --ink:#0e1a2b;
+  --muted:#556275;
+  --line:#cfd7e1;
+  --blue:#1f5fbf;
+  --blue-deep:#174a96;
+  --blue-soft:#e3ecf8;
+  --orange:#f26b1d;
+  --orange-soft:#fde9dc;
+  --teal:#2a9d8f;
+  --star:#c2610d;
+  --lab-ceiling:#e4e9ef;
+  --lab-wall:#eef2f6;
+  --lab-floor:#c9d1db;
+  --lab-metal:#3d4a5a;
+  --void:#05080d;
+  --base-1:#1a2533;
+  --base-2:#243446;
+  --about-mid:#2c3b4f;
+  --about-deep:#0a0f16;
+  --footer:#06090e;
+  --on-dark:#e9eef5;
+  --on-dark-muted:#9fb6d6;
+  --font-head:"Barlow Condensed", "Barlow", system-ui, sans-serif;
+  --font-sans:"Barlow", system-ui, sans-serif;
+  --font-mono:"JetBrains Mono", ui-monospace, monospace;
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-5:20px;
+  --space-6:24px;
+  --space-8:32px;
+  --space-12:48px;
+  --grid-minor:40px;
+  --grid-major:200px;
+  --radius:6px;
+  --radius-pill:999px;
+  --shadow-card:0 1px 2px rgba(10,20,35,.08), 0 14px 34px rgba(10,20,35,.12);
+  --shadow-sheet:0 2px 3px rgba(14,26,43,.25), 0 18px 40px rgba(14,26,43,.35);
+  --shadow-float:0 30px 60px rgba(0,0,0,.45);
+  --dur-fast:200ms;
+  --dur-sheet:600ms;
+  --dur-camera:1100ms;
+}
