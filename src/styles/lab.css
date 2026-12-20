@@ -271,7 +271,7 @@ h1,h2,h3,.head{font-family:var(--head);text-transform:uppercase;letter-spacing:.
 .gcard .slot{flex:1;border:1.5px dashed rgba(127,140,155,.6);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .gcard .slot .lbl{color:inherit;opacity:.7}
 .gcard b{font-family:var(--head);font-size:21px;text-transform:uppercase;letter-spacing:.01em}
-.gcard .desc{font-size:13px;opacity:.75;line-height:1.4}
+.gcard .desc{font-size:13px;opacity:.75;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .gcard.strip{border-top:6px solid var(--blue)}
 .gcard.dark{border:1px solid rgba(255,255,255,.12)}
 .gcard.ticks::before,.gcard.ticks::after{content:"";position:absolute;width:22px;height:22px;border:3px solid var(--orange)}

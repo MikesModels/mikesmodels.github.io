@@ -11,9 +11,10 @@
 import '../styles/lab-tokens.css';
 import '../styles/lab.css';
 import { FORMS, type FormType, type Review } from '../data/form-specs';
-import { PROJECTS, MIN_CARDS, CONTACT_EMAIL, projectImage, type Project } from '../data/projects';
+import { BUILT_IN, MIN_CARDS, CONTACT_EMAIL, type GalleryItem } from '../data/projects';
 import approved from '../data/reviews.json';
-import { sendForm, mountSpamCheck } from '../lib/submit';
+import { sendForm, mountSpamCheck, trackEtsyClick } from '../lib/submit';
+import { applySiteConfig, commissionsClosed, liveGallery } from '../lib/site-config';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)] as T[];
@@ -32,10 +33,12 @@ const mailto = (subject: string, body = '') =>
   `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
 
 // ---------------------------------------------------------------- gallery cards
-type Card = { p: Project | null; n: number };
-const CARDS: Card[] = PROJECTS.map((p, i) => ({ p, n: i + 1 }));
-while (CARDS.length < MIN_CARDS) CARDS.push({ p: null, n: CARDS.length + 1 });
-const N = CARDS.length;
+// Starts with the built-in list, then shows HQ's (see "live gallery" at the end).
+type Card = { p: GalleryItem | null; n: number };
+/** One card per item, then "Coming soon" cards up to `least`. */
+const cardsFor = (items: GalleryItem[], least: number): Card[] =>
+  Array.from({ length: Math.max(items.length, least) }, (_, i) => ({ p: items[i] ?? null, n: i + 1 }));
+let CARDS = cardsFor(BUILT_IN, MIN_CARDS), N = CARDS.length;
 const PH = '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>';
 
 // ---------------------------------------------------------------- lab sequence
@@ -48,7 +51,8 @@ const hero = $('#hero'), cue = $('#cue'), labui = $('#labui'), slab = $('#slab')
 const gBot = $('.gui .bot'), gCount = $('#gCount'), hx = $('#hx'), bgc = $('#bgc');
 let P = 1000, VH = innerHeight / 100, VW = innerWidth;
 const SEG = { hero: 120, dwell: 110, down: 90, gal: N * 55, exit: 40 };
-const T0 = SEG.hero, T1 = T0 + SEG.dwell, T2 = T1 + SEG.down, T3 = T2 + SEG.gal, TOT = T3 + SEG.exit;
+const T0 = SEG.hero, T1 = T0 + SEG.dwell, T2 = T1 + SEG.down;
+let T3 = T2 + SEG.gal, TOT = T3 + SEG.exit;
 
 function layoutLab() {
   VH = innerHeight / 100; VW = innerWidth;
@@ -71,21 +75,22 @@ layoutLab();
   bgc.innerHTML = h;
 }
 
-const cards: HTMLElement[] = CARDS.map(({ p, n }, i) => {
+const makeCards = (): HTMLElement[] => CARDS.map(({ p, n }, i) => {
   const c = document.createElement('article');
   c.className = 'gcard strip' + (p ? '' : ' soon');
   c.tabIndex = -1;
-  const img = p && projectImage(p.images?.[0]);
+  const img = p?.images[0];
   c.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl" style="color:inherit;opacity:.75">Project ${pad2(n)}</span><span class="lbl" style="color:var(--orange)">${esc(p ? p.category : 'Coming soon')}</span></div>`
-    + `<div class="slot">${img ? `<img src="${img}" alt="${esc(p!.title)}" loading="lazy" decoding="async">` : `${PH}<span class="lbl">${p ? 'Photo coming soon' : 'Coming soon'}</span>`}</div>`
+    + `<div class="slot">${img ? `<img src="${esc(img)}" alt="${esc(p!.title)}" loading="lazy" decoding="async">` : `${PH}<span class="lbl">${p ? 'Photo coming soon' : 'Coming soon'}</span>`}</div>`
     + `<b>${esc(p ? p.title : 'Coming soon')}</b><span class="desc">${esc(p ? p.desc : 'Projects will be added here.')}</span>`;
   c.setAttribute('role', 'button');
   c.setAttribute('aria-label', p ? `Project ${n}: ${p.title}` : `Project ${n}: coming soon`);
   c.addEventListener('click', () => openPj(i));
   c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPj(i); } });
-  hx.append(c);
   return c;
 });
+let cards = makeCards();
+hx.replaceChildren(...cards);
 
 const K = (v: number) => Math.max(0, Math.min(1, v));
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -163,20 +168,22 @@ let pjOpener: Element | null = null;
 function openPj(i: number, img = 0) {
   const { p, n } = CARDS[i];
   if (!pjModal.classList.contains('on')) pjOpener = document.activeElement;
-  const imgs = (p?.images ?? []).map(f => projectImage(f)).filter((u): u is string => !!u);
+  const imgs = (p?.images ?? []).map(esc);
   const main = imgs[img]
     ? `<img src="${imgs[img]}" alt="${esc(p!.title)}${imgs.length > 1 ? `, photo ${img + 1} of ${imgs.length}` : ''}">`
     : `<span class="lbl">${p ? 'Photos coming soon' : 'Coming soon'}</span>`;
   const thumbs = imgs.length > 1
     ? `<div class="pj-thumbs">${imgs.map((u, k) => `<button type="button" data-img="${k}" aria-pressed="${k === img}" aria-label="Photo ${k + 1}"><img src="${u}" alt=""></button>`).join('')}</div>` : '';
   const acts = p
-    ? `<a class="btn btn-p btn-sm push" href="${mailto(`Question about: ${p.title}`, `Hi Mike,\n\nI saw the ${p.title} on your site and I'm interested. `)}">Ask about this</a>`
+    ? (p.etsy ? `<a class="btn btn-p btn-sm push" href="${esc(p.etsy)}" target="_blank" rel="noopener" data-etsy>Buy on Etsy &#8599;</a>` : '')
+      + `<a class="btn btn-sm ${p.etsy ? '' : 'btn-p push'}" href="${mailto(`Question about: ${p.title}`, `Hi Mike,\n\nI saw the ${p.title} on your site and I'm interested. `)}">Ask about this</a>`
       + `<a class="btn btn-sm" href="${mailto(`Something similar to: ${p.title}`, `Hi Mike,\n\nI'd like something similar to the ${p.title}. Here's what I have in mind: `)}">Want something similar?</a>`
     : `<a class="btn btn-p btn-sm push" href="#custom" data-close data-jump="custom">Start a custom project</a><a class="btn btn-sm" href="${mailto('Question from the gallery')}">Email Mike</a>`;
-  pjCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">Project ${pad2(n)} of ${pad2(N)}${p ? ` &middot; ${esc(p.category)}` : ''}</span><button type="button" class="btn btn-g btn-sm" data-close>Close <span class="kbd">Esc</span></button></div>`
+  pjCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">Project ${pad2(n)} of ${pad2(N)}${p?.category ? ` &middot; ${esc(p.category)}` : ''}</span><button type="button" class="btn btn-g btn-sm" data-close>Close <span class="kbd">Esc</span></button></div>`
     + `<div class="pj-img">${main}</div>${thumbs}<h2 style="font-size:28px">${esc(p ? p.title : 'Coming soon')}</h2>`
     + `<p class="pj-text">${esc(p ? p.story || p.desc : 'Projects will be added here. Have something in mind? Start a custom project, or email me.')}</p>`
     + (p?.specs ? `<p class="lbl">${esc(p.specs)}</p>` : '')
+    + (p?.etsy && p.price ? `<p class="lbl">${esc(p.price)} on Etsy</p>` : '')
     + `<div class="pj-acts"><button type="button" class="btn btn-sm" data-pn="-1" aria-label="Previous project">&larr; Prev</button><button type="button" class="btn btn-sm" data-pn="1" aria-label="Next project">Next &rarr;</button>${acts}</div>`;
   pjCard.dataset.i = String(i);
   pjModal.classList.add('on');
@@ -192,6 +199,7 @@ pjModal.addEventListener('click', e => {
   const n = t.closest<HTMLElement>('[data-pn]'), im = t.closest<HTMLElement>('[data-img]'), jp = t.closest<HTMLElement>('[data-jump]');
   if (n) { openPj((Number(pjCard.dataset.i) + Number(n.dataset.pn) + N) % N); return; }
   if (im) { openPj(Number(pjCard.dataset.i), Number(im.dataset.img)); return; }
+  if (t.closest('[data-etsy]')) { const c = CARDS[Number(pjCard.dataset.i)]; trackEtsyClick(c.p!.title, pad2(c.n)); return; } // counted, then the link opens Etsy as normal
   if (t === pjModal || t.closest('[data-close]')) {
     closeModal(pjModal, jp ? null : pjOpener);
     if (jp) { e.preventDefault(); jump(jp.dataset.jump!); }
@@ -220,7 +228,7 @@ function openSide(s: 'l' | 'r') {
   if (side) return;
   side = s; sideOpener = document.activeElement;
   const fw = s === 'l' ? fwL : fwR;
-  spamFor(fw.querySelector('form')!);
+  if (commissionsClosed()) showClosed(fw.querySelector('form')!); else spamFor(fw.querySelector('form')!);
   const go = () => {
     zoomed = true;
     document.body.classList.add('zoomed');
@@ -231,7 +239,7 @@ function openSide(s: 'l' | 'r') {
       document.body.style.overflow = 'hidden';
       setTimeout(() => {
         if (s === 'r') fitPad();
-        fw.querySelector<HTMLElement>('.stamp.on button, input:not([type=hidden]):not(.hp), textarea')?.focus({ preventScroll: true });
+        (fw.querySelector<HTMLElement>('.stamp.on button') ?? fw.querySelector<HTMLElement>('input:not([type=hidden]):not(.hp), textarea'))?.focus({ preventScroll: true });
       }, RM ? 0 : 700);
     }, RM ? 0 : 450);
   };
@@ -264,6 +272,17 @@ function resetForm(f: HTMLFormElement) {
   freshRef(f);
   if (f === formR) { rStep(1); strokes = []; redraw(); }
   else { specFiles = []; showFiles(); }
+}
+
+/** While Mike isn't taking projects, a note in the style of the "received" stamp covers the form. */
+function showClosed(f: HTMLFormElement) {
+  if ($('.stamp.closed', f)) return;
+  const s = document.createElement('div');
+  s.className = 'stamp closed on';
+  s.innerHTML = `<div class="big">CLOSED</div><h3 style="font-size:24px">Not taking new projects right now</h3><p class="stamp-p">Please check again later. For anything else, email <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p><button type="button" class="btn btn-p">Back to the table</button>`;
+  $('button', s).onclick = closeSide;
+  for (const c of f.children) (c as HTMLElement).inert = true;
+  f.append(s);
 }
 
 // ---------------------------------------------------------------- sending (shared by all three forms)
@@ -577,8 +596,8 @@ document.addEventListener('focusin', e => {
 
 // ---------------------------------------------------------------- phones: paged mode
 let tw = 0;
-const STEPS = [0, T0 + 30];
-for (let q = 0; q < N; q++) STEPS.push(T2 + q * 55);
+const stepsFor = (n: number) => [0, T0 + 30, ...Array.from({ length: n }, (_, q) => T2 + q * 55)];
+let STEPS = stepsFor(N);
 const about = $('#about'), mUp = $<HTMLButtonElement>('#mUp'), mDn = $<HTMLButtonElement>('#mDn');
 function tweenTo(t: number) {
   if (tw) cancelAnimationFrame(tw);
@@ -660,3 +679,29 @@ track();
     requestAnimationFrame(() => { track(); openSide(s); });
   }
 }
+
+// ---------------------------------------------------------------- live settings and gallery, from HQ
+// The gallery can grow or shrink under a visitor who is already past it, or still on the way to #about from a link.
+let toAbout = !M && location.hash === '#about';
+for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, () => (toAbout = false), { once: true, passive: true });
+
+function setCards(next: Card[]) {
+  if (pjModal.classList.contains('on')) closeModal(pjModal);
+  const past = !M && sv >= T3, before = TOT;
+  CARDS = next; N = CARDS.length;
+  SEG.gal = N * 55; T3 = T2 + SEG.gal; TOT = T3 + SEG.exit;
+  STEPS = stepsFor(N);
+  cards = makeCards();
+  hx.replaceChildren(...cards);
+  const y = scrollY;
+  layoutLab();
+  const last = T2 + (N - 1) * 55;
+  if (M) vs = Math.min(vs, last);
+  else if (toAbout) document.getElementById('about')!.scrollIntoView({ behavior: 'instant' });
+  else if (past) scrollTo({ top: y + (TOT - before) * VH, behavior: 'instant' });
+  else if (sv > last) scrollTo({ top: lab.offsetTop + last * VH + 2, behavior: 'instant' });
+  track();
+  if (M) navState();
+}
+liveGallery().then(items => { if (items && (items.length || BUILT_IN.length)) setCards(cardsFor(items, items.length ? 0 : MIN_CARDS)); });
+applySiteConfig(() => { if (side) showClosed(side === 'l' ? formL : formR); });

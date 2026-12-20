@@ -1,7 +1,9 @@
-# Mike's Models forms mini-server. Deploy: npm run deploy (after `npx wrangler login`).
+# The Mike's Models "brain": forms, site settings, gallery, HQ tools and sales sync.
+# Deploy: npm run deploy (after `npx wrangler login`). New file in migrations/? Run npm run migrate first.
 name = "mikes-models-forms"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
 TO_EMAIL = "mikes3dmodels@gmail.com"
@@ -11,14 +13,38 @@ SITE_URL = "https://mikesmodels.github.io"
 GITHUB_REPO = "MikesModels/mikesmodels.github.io"
 REVIEWS_PATH = "src/data/reviews.json"
 TIME_ZONE = "America/New_York"
+ETSY_SHOP_NAME = "MikesModelsShop"
 
 # Etsy click log (product + time only); every click is also emailed to TO_EMAIL straight away.
+# Also holds the Etsy sign-in for the sales sync (keys oauth:etsy and sync:etsy).
 [[kv_namespaces]]
 binding = "CLICKS"
 id = "ccd5c677fd104f079d462f1ad7676548"
+
+# Gallery photos (GET /img/<key>).
+[[kv_namespaces]]
+binding = "PHOTOS"
+id = "f40a6f423cdb4faaa23697f1fb493029"
+
+# Settings, gallery, inbox and sales. Tables: migrations/.
+[[d1_databases]]
+binding = "DB"
+database_name = "mm_brain"
+database_id = "2add34c0-b990-468d-80aa-50285bdb558d"
+migrations_dir = "migrations"
+
+# Makes the small pictures for HQ's fetch_image.
+[images]
+binding = "IMAGES"
+
+# Sales sync, every 15 minutes.
+[triggers]
+crons = ["*/15 * * * *"]
 
 # Secrets — never put these in this file. Set each one with:  npx wrangler secret put NAME
 #   RESEND_API_KEY    (resend.com → API Keys)
 #   APPROVE_SECRET    (any long random string; signs the review-approval links)
 #   GITHUB_TOKEN      (fine-grained token: this repo only, Contents read & write)
 #   TURNSTILE_SECRET  (Cloudflare Turnstile widget secret key)
+#   HQ_API_KEY        (any long random string; HQ's connector sends it to /mcp)
+#   ETSY_KEYSTRING, ETSY_SHARED_SECRET   (etsy.com/developers → Your Apps)

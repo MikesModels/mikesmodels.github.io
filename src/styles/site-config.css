@@ -1,0 +1,16 @@
+/* The two things HQ can put over the page: the "Back soon" page and the announcement banner (src/lib/site-config.ts). */
+html.is-closed{overflow:hidden!important}
+.back-soon{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:24px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ink);
+background-color:var(--paper);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:var(--grid-major) var(--grid-major)}
+.back-soon>div{display:flex;flex-direction:column;align-items:center;gap:var(--space-4);max-width:460px;background:var(--paper);padding:var(--space-8)}
+.back-soon h1{margin:0;font-size:clamp(48px,10vw,84px);line-height:1;outline:none}
+.back-soon p{margin:0;color:var(--muted);line-height:1.55}
+
+.site-banner{position:fixed;left:0;right:0;top:0;z-index:90;display:flex;align-items:center;justify-content:center;gap:var(--space-3);min-height:44px;padding:0 52px 0 16px;background:var(--ink);color:var(--on-dark);font:500 14px/1.4 var(--font-sans)}
+.site-banner p{margin:0;padding:8px 0;overflow-wrap:anywhere;text-align:center}
+.site-banner button{position:absolute;right:4px;top:50%;translate:0 -50%;width:44px;height:44px;border:0;background:none;color:inherit;font:400 24px/1 var(--font-sans);cursor:pointer}
+/* Everything pinned to the top moves down by the banner's height. */
+.has-banner :is(.brand,.etsy){margin-top:var(--banner-h)}
+.has-banner :is(.labui .tt,.gui .tt){margin-top:var(--banner-h)}
+.has-banner.m #about{border-top:var(--banner-h) solid transparent}
+.stamp-p a{color:var(--blue)}

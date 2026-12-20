@@ -18,6 +18,8 @@ export type FormDef = {
   fields: FieldSpec[];
   subject: (get: (name: string) => string) => string;
   files: boolean;                                  // whether attachments are accepted
+  project?: boolean;                               // a project request: refused while commissions are closed
+  summary: (get: (name: string) => string) => string; // one line for the HQ inbox
 };
 
 export const FORMS: Record<FormType, FormDef> = {
@@ -25,6 +27,8 @@ export const FORMS: Record<FormType, FormDef> = {
   spec: {
     title: 'New custom project: Get started now',
     files: true,
+    project: true,
+    summary: get => [get('title'), get('notes')].filter(Boolean).join(': '),
     subject: get => `New project (Get started now): ${get('title')} — ${get('name')}`,
     fields: [
       { name: 'name', label: 'Name', required: true },
@@ -44,6 +48,8 @@ export const FORMS: Record<FormType, FormDef> = {
   guided: {
     title: 'New custom project: Help me build it',
     files: true,
+    project: true,
+    summary: get => `${get('kind')}: ${get('idea')}`,
     subject: get => `New project (Help me build it): ${get('kind')} — ${get('name')}`,
     fields: [
       { name: 'kind', label: 'What kind of thing is it?', required: true },
@@ -60,6 +66,7 @@ export const FORMS: Record<FormType, FormDef> = {
   review: {
     title: 'New review to approve',
     files: false,
+    summary: get => `${get('rating')}/5, ${get('cat')}: ${get('text')}`,
     subject: get => `New review: ${'★'.repeat(Math.max(0, Math.min(5, parseInt(get('rating'), 10) || 0)))} ${get('cat')} — ${get('name')}`,
     fields: [
       { name: 'rating', label: 'Rating', required: true },

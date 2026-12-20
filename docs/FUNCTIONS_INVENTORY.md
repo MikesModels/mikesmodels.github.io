@@ -1,20 +1,57 @@
-# Functions inventory (current site, before the Lab Blueprint redesign)
+# Functions inventory
 
-Everything below must keep working exactly as it does now. The redesign changes how it looks, not where data
-goes or what the server receives.
+What the website, the server and HQ do for each other. Everything here must keep working whatever the site looks like.
 
-## The forms server (`worker/`, Cloudflare Worker `mikes-models-forms`)
+## The server ("brain", `worker/`, Cloudflare Worker `mikes-models-forms`)
 
-Live endpoint: `https://mikes-models-forms.mikes-models-forms.workers.dev` (from `.env.production`,
-`VITE_FORMS_ENDPOINT`). Spam check: Cloudflare Turnstile, site key `VITE_TURNSTILE_SITEKEY` in `.env.production`.
-Emails go to `mikes3dmodels@gmail.com` through Resend. Allowed site origins: `SITE_ORIGINS` in `worker/wrangler.toml`.
+Live at `https://mikes-models-forms.mikes-models-forms.workers.dev` (`VITE_FORMS_ENDPOINT` in `.env.production`).
+Spam check: Cloudflare Turnstile (`VITE_TURNSTILE_SITEKEY`). Emails go to `mikes3dmodels@gmail.com` through Resend.
+Sites allowed to call it from a browser: `SITE_ORIGINS` in `worker/wrangler.toml`.
 
 | Route | Called by | What it does |
 |---|---|---|
-| `POST /submit` | every site form (`src/lib/submit.ts` `sendForm`) | checks the form, emails it to Mike (files attached), and for reviews adds an "Approve & publish" button |
-| `GET /approve`, `POST /approve` | the button in a review email | publishes the review: commits it to `src/data/reviews.json` in `MikesModels/mikesmodels.github.io`, which redeploys the site |
-| `POST /click` | gallery "Buy on Etsy" (`trackEtsyClick`) | logs product + case + time, and emails Mike ("Etsy click: …") |
+| `POST /submit` | the three site forms (`sendForm`) | checks the form, emails it to Mike (files attached), then adds it to the HQ inbox; reviews get an "Approve & publish" button |
+| `GET`, `POST /approve` | the button in a review email | publishes the review: commits it to `src/data/reviews.json`, which redeploys the site |
+| `POST /click` | "Buy on Etsy" in the gallery (`trackEtsyClick`) | logs product + card + time, and emails Mike ("Etsy click: …") |
 | `GET /clicks` | signed link in click emails | Mike's private click log |
+| `GET /config` | every visit (`src/lib/site-config.ts`) | the site settings; cached up to 60 s |
+| `GET /gallery` | every visit | visible gallery items in order, with photo addresses; cached up to 60 s |
+| `GET /img/<key>` | gallery photos | a photo; cached for good (keys are never reused) |
+| `POST /mcp` | HQ, through the "Mike's Models API" connector | HQ's tools (below); needs `Authorization: Bearer <HQ_API_KEY>` |
+| `GET /etsy/connect`, `/etsy/callback` | a signed one-hour link from `get_state` | connects Mike's Etsy shop |
+| every 15 minutes (cron) | Cloudflare | brings in new Etsy sales |
+
+If the database is down: forms are still emailed, `/config` returns the normal defaults, and the gallery falls back to
+the built-in list (`src/data/projects.ts`).
+
+### Storage
+
+- **D1 `mm_brain`** (`worker/migrations/`): `settings`, `gallery`, `inbox`, `sales`.
+- **KV `CLICKS`**: the click log (`c:…`), plus the Etsy sign-in (`oauth:etsy`) and sync position (`sync:etsy`).
+- **KV `PHOTOS`**: gallery photos.
+- **Secrets**: listed at the end of `worker/wrangler.toml`. Never in this repo.
+
+### HQ's tools (`worker/src/mcp.ts`)
+
+| Tool | Notes |
+|---|---|
+| `get_state` | settings, all gallery items, open inbox items, last 200 sales, Etsy sync status (with a connect link when it needs one) |
+| `set_setting(key, value)` | `maintenance` on/off, `commissions` open/closed, `banner_on` on/off, `banner_text` |
+| `upsert_gallery_item(model_id, …)` | changes only the fields given; new items need a title and start hidden |
+| `upload_gallery_photo(model_id, filename, base64)` | WebP, JPEG or PNG, at most 2 MB. Shrink to 300 KB or less first: the free plan allows little processing per request |
+| `remove_gallery_photo(model_id, key)` | also deletes the photo |
+| `list_inbox(status?)`, `update_inbox_item(id, …)` | Done, Closed, Archived, Published and Rejected close an item; any other status is open |
+| `approve_review(id)`, `reject_review(id)` | approving does exactly what the email button does |
+| `list_sales(since?)`, `add_sale(…)`, `delete_sale(id)` | added sales have source `manual` |
+| `fetch_image(url)` | a picture's own https address on MakerWorld, Printables, Cults3D, Etsy, CGTrader or Thangs → JPEG of at most 60 KB |
+
+### Etsy sales
+
+One `sales` row per item sold (`order_ref` = `etsy:<order>:<item>`, so nothing is counted twice), from the moment of
+connecting. Revenue is the item price × quantity after coupons, without shipping, tax or Etsy's fees. Cancelled and fully
+refunded orders become 0; **partial refunds are not subtracted**. An item is matched to a gallery item by the listing number
+in its `etsy_url`. Buyer names, addresses, emails and messages are never stored. To add eBay or Cults3D: a new file in
+`worker/src/sales/`, listed in `sales/index.ts`.
 
 ### What `POST /submit` expects (multipart `FormData`)
 
@@ -25,84 +62,33 @@ Emails go to `mikes3dmodels@gmail.com` through Resend. Allowed site origins: `SI
 | `mm_hp` | honeypot; must be empty |
 | `cf-turnstile-response` | Turnstile token |
 
-`ref` is the visitor-facing reference (e.g. `MM-…`); `edit: true` re-sends a corrected response under the same ref
-("Updated: " subject prefix).
+`ref` is the visitor-facing reference (`MM-…`); `edit: true` re-sends under the same ref ("Updated: " subject prefix).
 
-### The three forms (`src/data/form-specs.ts`; required lists repeated in `worker/src/index.ts`)
+### The three forms
 
-**`make`** ("Make it" — I know what I need). Email subject: `New project (Make it): {title} — {name}`.
+Defined once, in `src/data/form-specs.ts`, for both the site and the server (redeploy the Worker after changing it).
+Required fields are marked *.
 
-| name | label | required |
-|---|---|---|
-| `name` | Your name | yes |
-| `email` | Email | yes |
-| `title` | What is it? | yes |
-| `description` | Overall description | yes |
-| `limits` | Limitations and restrictions | |
-| `preferences` | Colour, material and other preferences | |
-| `deadline` | Preferred deadline | |
-| `files` | Photos, sketches or model files | |
+| Form | Fields |
+|---|---|
+| `spec` ("Get started now") | `name`*, `email`*, `title`*, `files`, `dims`, `qty`, `date`, `mat`, `out`, `tol`, `notes` |
+| `guided` ("Help me build it") | `kind`*, `idea`*, `photos`, `size`*, `sketch`, `name`*, `email`*, `budget` |
+| `review` | `rating`*, `name`*, `cat`*, `text`* |
 
-**`solve`** ("Solve it" — help me design it). Subject: `New project (Solve it) — {name}`.
+`spec` and `guided` are project requests: while `commissions` is `closed` the site shows "Not taking new projects right
+now" over them and the server refuses them. A form added to `FORMS` later goes to the inbox by itself.
 
-| name | label | required |
-|---|---|---|
-| `name`, `email` | contact | yes |
-| `problem` | What problem are you trying to solve? | yes |
-| `purpose` | What should the finished part do? | yes |
-| `use` | Where and how will it be used? | yes |
-| `limits` | Limitations and restrictions | |
-| `preferences` | Colour, material and other preferences | |
-| `tried` | What have you tried so far? | |
-| `budget` | Budget: Under $25 / $25–$50 / $50–$100 / $100+ | |
-| `deadline` | Preferred deadline | |
-| `files` | Photos of the problem or the space | |
+Published reviews live in `src/data/reviews.json` as `{ id, name, cat, rating, text, date }`. The server writes to exactly
+that path, so the file must stay there.
 
-**`review`**. Subject: `New review: ★★★★★ {product} — {name}`. Published only after Mike approves.
+## On the site
 
-| name | label | required |
-|---|---|---|
-| `name` | Your name (shown, max 40) | yes |
-| `email` | Email (never shown) | yes |
-| `product` | What did you buy? (product names, "Custom order", "Something else") | yes |
-| `rating` | 1–5 stars | yes |
-| `comment` | Your review (max 400) | yes |
-
-Published reviews live in `src/data/reviews.json` as `{ id, name, product, rating, comment, date }` (currently
-empty). The worker writes to exactly that path, so the file must stay there.
-
-Shared form behaviour (`src/lib/forms.ts`): required-field checks with an error summary, file picker with
-drag-and-drop (6 files), thank-you screen with the reference and a summary of answers, "Edit my response"
-(re-send as an update), "Start another", Turnstile loaded when a form is first shown.
-
-## Other functions
-
-- **Gallery products** (`src/data/products.ts`): each product has name, description, price, photo, Etsy listing,
-  optional origin and colours. Currently none are listed (all 12 cases say "Coming soon"). Empty cases link to
-  the shop `https://www.etsy.com/shop/MikesModelsShop`.
-- **Buy on Etsy**: opens the listing in a new tab and calls `POST /click` (`trackEtsyClick(product, case)`).
-- **Email links**: `mailto:mikes3dmodels@gmail.com` on home, about (3 places) and in the gallery close-up
-  (subject "Question about the {product}").
-- **Old address**: `/custom-request/?type=solve|make` redirects to `/custom-design/?form=solve|make`.
-- **Custom design deep link**: `/custom-design/?form=make|solve` opens that form.
-- **No analytics**, no newsletter or sign-up, no contact form (contact is the email link).
+- **Maintenance**: a full-page "Back soon". Add `?preview=1` to the address to see the site anyway.
+- **Banner**: across the top, shown as plain text. Once dismissed it stays away until its text changes.
+- **Gallery**: one card per visible item; with none, six "Coming soon" cards. An item with an Etsy listing shows its price
+  and "Buy on Etsy" in its pop-up.
+- **Email links**: `mailto:mikes3dmodels@gmail.com` in About, the footer and the gallery pop-up.
+- **Old addresses** `/about/`, `/gallery/`, `/custom-design/`, `/custom-request/` redirect into the page;
+  `?form=spec|guided` (or the older `make|solve`) opens a form.
+- **No analytics**, no newsletter or sign-up, no contact form.
 - **Static files**: `public/404.html`, `robots.txt`, `sitemap.xml`, `og-image.jpg`, icons.
-
-## Where the new design does not line up with these
-
-1. **Spec form ("Get started now") ↔ `make`.** The design's fields (title, files, dimensions, quantity, needed by,
-   material, what you need back, fit-critical, notes) don't include the required `description`. Proposed: send
-   it as `form: 'make'` with `title`, `description` = notes plus the dimensions, quantity, material, return and
-   tolerance answers written out, `deadline` = needed-by date, `files` = files. No server change.
-2. **Guided form ("Help me build it") ↔ `solve`.** The design asks kind, idea, size, sketch, budget; `solve` requires
-   `problem`, `purpose` and `use`. Either add those questions to the guided steps, or send the idea as `problem`
-   and change the server's required list (a server change). The sketch can go as a PNG in `files` (allowed).
-   The design's budget options differ from the current ones.
-3. **"Send me a message" modal.** There is no contact handler. Options: make it a `mailto:` link (no change), or
-   add a `contact` form to the worker (a server change).
-4. **Leave a review.** The design has no email field and uses categories (custom / print / STL) instead of
-   `product`. Keeping the server unchanged means keeping the email field and sending a `product` value.
-5. **Gallery.** The design's gallery is "projects" (story, specs, no price); the current gallery is Etsy products
-   with prices, colours and Buy on Etsy with click tracking.
-6. **Stack.** The brief asks for Astro; the site is Vite + TypeScript with build-time partials. Moving to Astro
-   must keep `src/data/reviews.json` at that path, the `.env.*` values and the GitHub Pages deploy.

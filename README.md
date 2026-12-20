@@ -16,41 +16,37 @@ npm run preview    # serve dist/ to check the build
 
 | What | Where |
 |---|---|
-| Pages | `index.html`, `custom-design/`, `custom-request/`, `gallery/`, `about/` |
-| Shared scene parts (Mike, booth backdrop, table, sign stand, desk, head tags) | `partials/*.html` |
-| Page behaviour | `src/pages/*.ts` |
+| The page | `index.html` (the old addresses `about/`, `gallery/`, … only redirect to it) |
+| Shared parts (head tags, the 3D lab) | `partials/*.html` |
+| Page behaviour | `src/pages/lab.ts` |
 | Styles (design tokens first) | `src/styles/` |
-| Gallery items | `src/data/products.ts` |
+| Gallery, site settings | live from HQ, through the server in `worker/`; built-in gallery list in `src/data/projects.ts` |
+| Server ("brain") | `worker/`; everything it does: [docs/FUNCTIONS_INVENTORY.md](docs/FUNCTIONS_INVENTORY.md) |
 | Approved reviews | `src/data/reviews.json` |
 | Source images (full size) | `assets-src/` → `npm run images` writes the optimised copies |
 
 Partials are composed at build time by `plugins/html-partials.ts`:
-`<x-include src="mike" full wave></x-include>` inlines a partial, `<x-icon name="mail" size="18"></x-icon>` inlines a Lucide icon,
-and `{{root}}` is the relative path back to the site root. Mike is one partial (`partials/mike.html`) used everywhere —
-`waist`/`full` pick the crop, `wave`/`rest` the arm pose.
+`<x-include src="head" title="…"></x-include>` inlines a partial, `<x-icon name="mail" size="18"></x-icon>` inlines a Lucide icon,
+and `{{root}}` is the relative path back to the site root.
 
 ## Everyday edits
 
-**Gallery items** — edit `src/data/products.ts`. Add a photo by dropping it in `src/assets/products/` and setting
-`image: 'file-name.webp'` on the item. The hallway adapts to however many items there are.
+**Gallery, maintenance page, banner, open/closed for projects** — change them in HQ; the site follows within about a minute.
+`src/data/projects.ts` is only the fallback for when the server can't be reached.
 
-**Table props on the home page** (keychains, display model, flexi dragon, trinkets) are hidden until they have photos.
-In `index.html`, remove `hidden` from the `data-prop="…"` group and replace its `<div class="ph" …>` with
-`<img class="prop-img" src="/src/assets/products/…" alt="…">`.
-
-**Form questions** live in `src/data/form-specs.ts` (`required: true` = red asterisk + blocked until filled).
-If you change which fields are required, change `REQUIRED` in `worker/src/index.ts` to match.
+**Form questions** live in `src/data/form-specs.ts`, shared by the site and the server: change the field in `index.html`,
+list it there, then redeploy the server (`npm run deploy` in `worker/`).
 
 ## Forms and reviews
 
-All three forms (Custom design → Make it / Solve it, and About → Leave a review) are filled in on the page and sent to
-the **forms mini-server** in `worker/` (a free Cloudflare Worker). It checks the form again, filters spam
+All three forms (Get started now, Help me build it, and Leave a review) are filled in on the page and sent to
+the server in `worker/` (a free Cloudflare Worker). It checks the form again, filters spam
 (Cloudflare Turnstile + a hidden trap field), and emails it to mikes3dmodels@gmail.com through Resend, with photos
-attached and *Reply* going to the customer.
+attached and *Reply* going to the customer. Then it adds the form to the HQ inbox.
 
 Review emails have an **Approve & publish** button. It opens a confirmation page; pressing **Publish** there adds
 the review to `src/data/reviews.json` in this repo, which redeploys the site (live in about a minute). Ignoring the
-email rejects it. Because the mini-server commits to `main`, **pull before pushing** site changes:
+email rejects it. HQ can approve a review the same way. Because the server commits to `main`, **pull before pushing** site changes:
 
 ```bash
 git pull --rebase
@@ -59,10 +55,12 @@ git pull --rebase
 The site finds the mini-server through `.env.production` (`VITE_FORMS_ENDPOINT`, `VITE_TURNSTILE_SITEKEY` —
 public values, not secrets). Secrets live only in Cloudflare (`npx wrangler secret put NAME` in `worker/`):
 `RESEND_API_KEY`, `APPROVE_SECRET`, `GITHUB_TOKEN` (fine-grained, this repo only, Contents read & write — renew it
-before it expires), `TURNSTILE_SECRET`.
+before it expires), `TURNSTILE_SECRET`, `HQ_API_KEY`, `ETSY_KEYSTRING`, `ETSY_SHARED_SECRET`.
 
-Local testing: `npm run dev` in `worker/` runs it in dev mode (nothing is emailed; `GET /dev/last` shows what
-would have been sent), alongside `npm run dev` here.
+Local testing: in `worker/`, run `npm run migrate:local` once, then `npm run dev` (nothing is emailed; `GET /dev/last`
+shows what would have been sent), alongside `npm run dev` here. `npm test` in `worker/` runs the server's tests.
+
+Deploying the server, in `worker/`: `npm run migrate` if there is a new file in `migrations/`, then `npm run deploy`.
 
 ## Publishing
 
