@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head>
-<x-include src="head" title="Mike's Models · Your Personal Engineer" description="Mike's Models: 3D modeling and 3D printing. Custom designs made to order: send a spec for a quote, or describe an idea and design it together." theme="#0e1a2b"></x-include>
+<x-include src="head" title="Mike's Models · 3D modeling and 3D printing" description="Mike's Models: 3D modeling and 3D printing. Custom designs made to order: send a spec for a quote, or describe an idea and design it together." theme="#0e1a2b"></x-include>
 <script type="module" src="/src/pages/lab.ts"></script>
 </head>
 <body>
-<a class="brand" href="#entrance"><b>Mike's Models</b><span class="lbl">Your Personal Engineer</span></a>
+<a class="brand" href="#entrance"><b>Mike's Models</b></a>
 <a class="btn btn-sm etsy" href="https://www.etsy.com/shop/MikesModelsShop" target="_blank" rel="noopener">Shop on Etsy &#8599;</a>
 <nav class="rail" aria-label="Walkthrough">
 <a href="#entrance" data-s="entrance"><span>Entrance</span><i></i></a>
@@ -23,25 +23,21 @@
 <div class="stage">
 <x-include src="lab-world"></x-include>
 
-<div class="hero split" id="hero">
-<div class="ht"><h1>Engineered <span>objects,</span><br>made by hand.</h1><div class="slog">Mike's Models &middot; Your Personal Engineer</div></div>
-<!-- The footage panel. For real footage, add <video muted loop playsinline autoplay poster="…" src="…"></video>
-     as the first child; it covers the animated stand-in. -->
+<div class="hero full" id="hero">
+<div class="ht"><h1>Engineered <span>objects,</span><br>made by hand.</h1></div>
+<!-- The footage, filling the whole first screen. For real footage, add
+     <video muted loop playsinline autoplay poster="…" src="…"></video> as the first child; it covers the animated stand-in. -->
 <div class="vid" role="img" aria-label="Animation of a part being 3D printed">
 <div class="stand"><div class="wire3d"></div><div class="pr"><div class="lyr"></div><div class="gan"><div class="noz"></div></div><div class="bed"></div></div></div>
-<div class="cap"><span>3D modeling &middot; 3D printing</span></div>
 </div>
 </div>
 <div class="cue" id="cue">Scroll to enter the lab<i></i></div>
 
 <div class="labui" id="labui">
-<div class="tt"><span class="lbl">The lab &middot; custom design</span><h2>Start a custom project</h2><p>Pick a side of the table.</p></div>
+<div class="tt"><span class="lbl">The lab &middot; custom design</span><h2>Request a custom project</h2><p>Pick a side of the table.</p></div>
 <button type="button" class="pick2 l" data-side="l"><span class="lbl" style="color:var(--blue)">Left side &middot; blueprints</span><h3>Get started now</h3><p>You know what you need: files, sketches or exact sizes. Spec it and get a quote.</p><div class="go">Work at the blueprint side &rarr;</div></button>
 <button type="button" class="pick2 r" data-side="r"><span class="lbl" style="color:var(--orange)">Right side &middot; sketchbook</span><h3>Help me build it</h3><p>You have an idea or a problem. A few guided questions and we design it together.</p><div class="go">Work at the sketchbook side &rarr;</div></button>
 </div>
-
-<div class="slab" id="slab" aria-hidden="true"><div class="rb" style="top:50%;margin-top:-8px"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="tag2">Floor slab &middot; <b>L1 &rarr; B1</b></span></div>
-<div class="elev" id="elev" aria-hidden="true"><span class="lbl" style="color:var(--on-dark-muted)">Elevator</span><b id="flr">L1</b><i>&#9660;</i></div>
 
 <div class="base" id="base">
 <div class="helix"><div class="hx" id="bgc" aria-hidden="true"></div><div class="hx" id="hx"></div></div><div class="fog"></div>
@@ -75,7 +71,7 @@
 </section>
 </main>
 
-<footer><span>&copy; 2026 Mike's Models&trade;. All rights reserved.</span><span>Mike's Models &middot; Your Personal Engineer &middot; <a href="mailto:mikes3dmodels@gmail.com">mikes3dmodels@gmail.com</a> &middot; <a href="#entrance" class="top">Back to top &uarr;</a></span></footer>
+<footer><span>&copy; 2026 Mike's Models&trade;. All rights reserved.</span><span><a href="mailto:mikes3dmodels@gmail.com">mikes3dmodels@gmail.com</a> &middot; <a href="#entrance" class="top">Back to top &uarr;</a></span></footer>
 
 <!-- LEFT FORM: spec sheet ("Get started now"). Field names match src/data/form-specs.ts (spec). -->
 <div class="formwrap" id="fwL" aria-hidden="true">

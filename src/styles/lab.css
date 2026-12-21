@@ -387,3 +387,53 @@ footer a{color:inherit}footer a.top{color:var(--orange)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:700px){.step5{grid-template-columns:1fr}.tiles.budget{grid-template-columns:1fr 1fr}.pj-acts .push{margin-left:0}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ---- revision: full-screen footage, cleaner lab, fade transitions, mounted gallery ---- */
+/* Entrance: the footage fills the first screen and fades into the lab as you scroll. */
+.hero.full{display:block;padding:0}
+.hero.full .vid{position:absolute;inset:0;width:auto;aspect-ratio:auto;border-radius:0;border:0;box-shadow:none;pointer-events:none}
+.hero.full .ht{position:absolute;left:6vw;bottom:14vh;z-index:2;max-width:min(760px,88vw)}
+.hero.full h1{color:#fff}
+.hero.full h1 span{color:#8fb8ff}
+.hero.full .pr{left:68%;bottom:22%;width:24%;margin-left:-12%;height:46%}
+.hero.full .wire3d{right:8%;top:12%;width:16%}
+body:not(.m) .cue{display:none} /* the hint bar at the bottom says the same thing */
+.brand b{font-size:18px}
+
+/* The lab: a sign on the back wall, and a table whose two sides read at a glance. */
+.wsign{font:700 44px/1 var(--head);text-transform:uppercase;letter-spacing:.02em;color:#fff}
+.wsign-s{font:600 13px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+.half3.l{background:rgba(31,95,191,.14);background-image:linear-gradient(rgba(31,95,191,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(31,95,191,.22) 1px,transparent 1px);background-size:40px 40px}
+.half3.r{background:#f6ead8;background-image:linear-gradient(rgba(242,107,29,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(242,107,29,.16) 1px,transparent 1px);background-size:40px 40px;border-left:6px solid #3d4a5a}
+.half3.l:hover,.half3.l.hov{background-color:rgba(31,95,191,.28);box-shadow:inset 0 0 0 8px var(--blue)}
+.half3.r:hover,.half3.r.hov{background-color:#fbdcc2;box-shadow:inset 0 0 0 8px var(--orange)}
+.tlabel{position:absolute;left:40px;right:40px;bottom:22px;transform:translateZ(2px);display:flex;flex-direction:column;gap:4px;padding:12px 16px;border-radius:6px;color:#fff}
+.tlabel b{font:700 44px/1 var(--head);text-transform:uppercase}
+.tlabel span{font:600 18px var(--mono);letter-spacing:.12em;text-transform:uppercase;opacity:.9}
+.tlabel.l{background:var(--blue)}.tlabel.r{background:var(--orange)}
+.pick2.l{background:#f1f6fd}.pick2.r{background:#fff5ee}
+.pick2.r{border-top-color:var(--orange)}
+
+/* Lab → gallery → About: plain fades (no floor slab), cheap on phones. */
+.base{clip-path:none!important;opacity:0}
+.exitfade{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:0;background:var(--base-2)}
+
+/* Gallery background: fewer, smaller panels and no masks (masks and huge layers made it lag). */
+.cyl{top:-900px;height:1800px;left:-395px;width:790px;-webkit-mask-image:none!important;mask-image:none!important;background-image:linear-gradient(rgba(95,160,255,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(95,160,255,.22) 1px,transparent 1px)!important;background-size:100px 100px}
+.disc{left:-1200px;top:-1200px;width:2400px;height:2400px;-webkit-mask-image:none!important;mask-image:none!important;background:radial-gradient(circle,transparent 0 35%,var(--base-1) 68%),repeating-radial-gradient(circle,rgba(95,160,255,.3) 0 2px,transparent 2px 160px)!important}
+#bgc{will-change:transform}
+
+/* Gallery items: a thick card mounted on a spiral rail, with any extra photos floating around it. */
+.gitem{position:absolute;left:0;top:0;transform-style:preserve-3d;will-change:transform}
+.gtwist{position:absolute;left:0;top:0;transform-style:preserve-3d}
+.gitem .gcard,.gitem .gedge,.gitem .grail,.gitem .gphoto,.gitem .garm{opacity:var(--o,1)}
+.gcard{box-shadow:none!important;backface-visibility:hidden}
+.gcard:hover{outline:3px solid var(--orange);outline-offset:0}
+.gedge{position:absolute;background:#b9c4d2;backface-visibility:visible}
+.gedge.back{left:-160px;top:-200px;width:320px;height:400px;background:#2a3a52;transform:translateZ(-16px)}
+.grail{position:absolute;left:0;top:-6px;height:12px;transform-origin:0 50%;background:linear-gradient(#9aa9ba,#5f6b79);border-radius:6px}
+.grail.v{background:#3d4a5a}
+.garm{position:absolute;left:-6px;top:114px;width:12px;height:12px;background:#5f6b79}
+.gphoto{position:absolute;width:170px;height:128px;padding:6px;background:#fff;border-radius:4px;backface-visibility:hidden}
+.gphoto img{width:100%;height:100%;object-fit:cover;display:block;border-radius:2px}
+@media (max-width:700px){.hero.full .ht{left:20px;right:20px;bottom:20vh}.hero.full .pr{left:50%;bottom:52%;width:44%;margin-left:-22%;height:26%}.wsign{font-size:36px}}

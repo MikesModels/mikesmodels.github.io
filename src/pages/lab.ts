@@ -3,7 +3,8 @@
 //
 //   Lab world: room W1800 × H1000 × D2000 px, origin at screen centre, floor y=+500, back wall z=-2000.
 //   Camera: translateZ(P) rotateX(pitch) translateZ(-P) translate3d(-x,-y,-(z+1000-P)), P = clamp(380, .73·vw, 1000).
-//   Scroll timeline, in viewport heights: entrance 120, lab dwell 110, descent 90, gallery 55 per card, exit 40.
+//   Scroll timeline, in viewport heights: entrance 120, lab dwell 110, fade to the gallery 70, gallery 55 per card,
+//   fade to About 40.
 //   Phones (coarse pointer and < 820 px, or < 700 px wide) use a paged mode: swipe or ↑ ↓ to step, About slides up.
 //
 // The three forms send to the forms server (worker/) through src/lib/submit.ts. Which fields each one sends, and
@@ -47,10 +48,12 @@ if (M) document.body.classList.add('m');
 let vs = 0; // paged mode: the virtual scroll position, in viewport heights
 
 const lab = $('#lab'), world = $('#world'), stage = $('.stage');
-const hero = $('#hero'), cue = $('#cue'), labui = $('#labui'), slab = $('#slab'), base = $('#base'), elev = $('#elev'), flr = $('#flr');
+const hero = $('#hero'), cue = $('#cue'), labui = $('#labui'), base = $('#base');
+const exitFade = document.createElement('div');
+exitFade.className = 'exitfade'; exitFade.setAttribute('aria-hidden', 'true'); stage.append(exitFade);
 const gBot = $('.gui .bot'), gCount = $('#gCount'), hx = $('#hx'), bgc = $('#bgc');
 let P = 1000, VH = innerHeight / 100, VW = innerWidth;
-const SEG = { hero: 120, dwell: 110, down: 90, gal: N * 55, exit: 40 };
+const SEG = { hero: 120, dwell: 110, down: 70, gal: N * 55, exit: 40 };
 const T0 = SEG.hero, T1 = T0 + SEG.dwell, T2 = T1 + SEG.down;
 let T3 = T2 + SEG.gal, TOT = T3 + SEG.exit;
 
@@ -68,14 +71,22 @@ function layoutLab() {
 layoutLab();
 
 { // the lower lab's background: a ring of grid panels (a cylinder) and polar-grid discs above and below
-  const Rc = 1500, n = innerWidth < 700 ? 12 : 24;
+  const Rc = 1500, n = 12; // 12 panels, 790 px wide, close the ring
   let h = '';
   for (let k = 0; k < n; k++) h += `<div class="cyl" style="transform:rotateY(${k * 360 / n}deg) translateZ(-${Rc}px)"></div>`;
   h += '<div class="disc" style="transform:translateY(520px) rotateX(90deg)"></div><div class="disc" style="transform:translateY(-760px) rotateX(90deg);opacity:.5"></div>';
   bgc.innerHTML = h;
 }
 
+// Each item is mounted on a spiral rail: the rail runs from this card to the next one, which sits 38° round and 230 px
+// lower on a 760 px radius (the rail runs 40 px behind the cards). Numbers below are that geometry, worked out once.
+const RAIL = { len: 569, yaw: -19.06, pitch: 23.84 };
+const PHOTO_SPOTS = [[-300, -150, -110, 20], [150, -120, -150, -16], [-290, 110, -70, 12]]; // x, y, z, turn
 const makeCards = (): HTMLElement[] => CARDS.map(({ p, n }, i) => {
+  const item = document.createElement('div');
+  item.className = 'gitem';
+  const twist = document.createElement('div');
+  twist.className = 'gtwist';
   const c = document.createElement('article');
   c.className = 'gcard strip' + (p ? '' : ' soon');
   c.tabIndex = -1;
@@ -87,7 +98,25 @@ const makeCards = (): HTMLElement[] => CARDS.map(({ p, n }, i) => {
   c.setAttribute('aria-label', p ? `Project ${n}: ${p.title}` : `Project ${n}: coming soon`);
   c.addEventListener('click', () => openPj(i));
   c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPj(i); } });
-  return c;
+  // thickness: a back panel and four edges, 16 px deep
+  const edges = '<i class="gedge back"></i>'
+    + '<i class="gedge" style="left:-160px;top:-200px;width:320px;height:16px;transform-origin:0 0;transform:rotateX(90deg)"></i>'
+    + '<i class="gedge" style="left:-160px;top:200px;width:320px;height:16px;transform-origin:0 0;transform:rotateX(90deg);background:#8f9caf"></i>'
+    + '<i class="gedge" style="left:-160px;top:-200px;width:16px;height:400px;transform-origin:0 0;transform:rotateY(90deg)"></i>'
+    + '<i class="gedge" style="left:160px;top:-200px;width:16px;height:400px;transform-origin:0 0;transform:rotateY(90deg);background:#8f9caf"></i>';
+  const photos = (p?.images ?? []).slice(1, 1 + PHOTO_SPOTS.length).map((u, k) => {
+    const [x, y, z, t] = PHOTO_SPOTS[k];
+    return `<div class="gphoto" style="left:${x}px;top:${y}px;transform:translateZ(${z}px) rotateY(${t}deg)"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></div>`;
+  }).join('');
+  twist.innerHTML = edges + photos;
+  twist.append(c);
+  // the mount: an arm from the card back to the rail, and the rail on to the next card
+  const rail = i < CARDS.length - 1
+    ? `<i class="grail" style="width:${RAIL.len}px;transform:translate3d(0,120px,-40px) rotateY(${RAIL.yaw}deg) rotateZ(${RAIL.pitch}deg)"></i>`
+      + `<i class="grail v" style="width:${RAIL.len}px;transform:translate3d(0,120px,-40px) rotateY(${RAIL.yaw}deg) rotateZ(${RAIL.pitch}deg) rotateX(90deg)"></i>` : '';
+  item.innerHTML = rail + '<i class="garm" style="width:12px;height:12px;transform:translateZ(-28px) rotateX(90deg) scaleY(2.4)"></i>';
+  item.append(twist);
+  return item;
 });
 let cards = makeCards();
 hx.replaceChildren(...cards);
@@ -101,7 +130,7 @@ let zoomed = false;
 const setCam = (c: Cam) => {
   world.style.transform = `translateZ(${P}px) rotateX(${c.pitch}deg) translateZ(${-P}px) translate3d(${-c.x}px,${-c.y}px,${-(c.z + 1000 - P)}px)`;
 };
-const PITCH_UP = 58, PITCH_LVL = -14;
+const PITCH_UP = 58, PITCH_LVL = -32;
 let sv = 0, galPos = 0, phase = 'entrance', aboutOpen = false;
 
 function labUpd() {
@@ -109,35 +138,36 @@ function labUpd() {
   sv = s;
   const t1 = ease(K(s / T0)), t3 = K((s - T1) / SEG.down);
   if (!zoomed) {
-    cam.pitch = lerp(PITCH_UP, PITCH_LVL, t1); cam.y = lerp(-60, -250, t1) + t3 * 560;
-    cam.z = lerp(-1350, -860, t1) - t3 * 260; cam.x = 0; setCam(cam);
+    cam.pitch = lerp(PITCH_UP, PITCH_LVL, t1); cam.y = lerp(-60, -420, t1);
+    cam.z = lerp(-1350, VW < 700 ? -820 : -600, t1) - t3 * 160; cam.x = 0; setCam(cam); // phones stand closer
   }
-  hero.style.opacity = String(1 - K(s / (T0 * 0.45)));
-  hero.style.transform = `translateY(${-K(s / T0) * 80}px)`;
-  hero.style.visibility = s > T0 * 0.5 ? 'hidden' : '';
+  const ho = 1 - ease(K(s / (T0 * 0.6))); // the footage fades into the lab
+  hero.style.opacity = String(ho);
+  hero.style.visibility = ho <= 0 ? 'hidden' : '';
   cue.style.opacity = String(1 - K(s / 20));
   labui.style.opacity = String(K((s - T0 * 0.75) / (T0 * 0.25)) * (1 - K(t3 * 3)));
   const live = s > T0 * 0.8 && t3 < 0.2;
   labui.classList.toggle('live', live);
   labui.style.visibility = Number(labui.style.opacity) > 0 ? '' : 'hidden';
-  const bandTop = 100 - t3 * 116;
-  slab.style.top = bandTop * VH + 'px';
+  // the lab fades into the gallery, and the gallery into About
+  base.style.opacity = String(ease(t3));
   world.style.visibility = t3 >= 0.999 ? 'hidden' : 'visible';
   base.style.visibility = t3 <= 0.001 ? 'hidden' : 'visible';
-  base.style.clipPath = `inset(${Math.max(0, Math.min(100, bandTop + 16))}% 0 0 0)`;
+  exitFade.style.opacity = String(M ? 0 : ease(K((s - T3 + 10) / (SEG.exit + 10))));
   const gp = (s - T2) / 55;
   galPos = Math.max(0, Math.min(N - 1, Math.round(gp)));
   cards.forEach((c, i) => {
     const r = i - gp, ang = r * 38, y = r * 230, o = r < 0 ? K(1 + r / 1.6) : K(1 - (r - 1.2) / 1.6);
-    c.style.transform = `translateY(${y}px) rotateY(${-ang}deg) translateZ(-760px) rotateY(${ang * 0.35}deg)`;
-    c.style.opacity = String(o);
-    c.style.visibility = o <= 0 || t3 < 0.4 ? 'hidden' : 'visible';
-    c.tabIndex = i === galPos && t3 >= 1 ? 0 : -1;
+    const show = o > 0 && t3 >= 0.4;
+    c.style.visibility = show ? 'visible' : 'hidden';
+    if (!show) return; // off-screen cards cost nothing
+    c.style.transform = `translateY(${y}px) rotateY(${-ang}deg) translateZ(-760px)`;
+    (c.lastElementChild as HTMLElement).style.transform = `rotateY(${ang * 0.35}deg)`;
+    c.style.setProperty('--o', o.toFixed(3));
+    (c.querySelector('.gcard') as HTMLElement).tabIndex = i === galPos && t3 >= 1 ? 0 : -1;
   });
   hx.style.transform = 'translateZ(560px)';
   bgc.style.transform = `translateZ(560px) translateY(${gp * 40}px) rotateY(${-gp * 16}deg)`;
-  elev.style.opacity = t3 > 0.02 && t3 < 0.98 ? '1' : '0';
-  flr.textContent = t3 < 0.5 ? 'L1' : 'B1';
   gBot.style.opacity = gp > N - 0.6 ? '0' : '1';
   gCount.textContent = `${pad2(galPos + 1)} / ${pad2(N)}`;
   phase = s < T0 * 0.6 ? 'entrance' : s < T1 + SEG.down * 0.5 ? 'custom' : s < T3 + SEG.exit * 0.5 ? 'gallery' : 'about';
