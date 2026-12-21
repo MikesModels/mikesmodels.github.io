@@ -60,6 +60,15 @@ describe('HQ’s key', () => {
   it('rejects everything when no key is set on the server', async () => {
     expect((await rpc({ method: 'tools/list' }, { Authorization: 'Bearer undefined' }, { ...E, HQ_API_KEY: undefined })).status).toBe(401);
   });
+  it.each([['“Bearer” twice', 'Bearer Bearer test-hq-key'], ['spaces around the key', '  Bearer   test-hq-key  ']])('forgives %s', async (_, value) => {
+    expect((await rpc({ method: 'tools/list' }, { Authorization: value })).status).toBe(200);
+  });
+  it('forgives spaces saved around the server’s key', async () => {
+    expect((await rpc({ method: 'tools/list' }, undefined, { ...E, HQ_API_KEY: ' test-hq-key\n' })).status).toBe(200);
+  });
+  it.each([['a space inside the key', 'Bearer test hq-key'], ['part of the key', 'Bearer test-hq'], ['the key without Bearer', 'test-hq-key']])('still rejects %s', async (_, value) => {
+    expect((await rpc({ method: 'tools/list' }, { Authorization: value })).status).toBe(401);
+  });
   it('never takes the key from the address', async () => {
     expect((await go('/mcp?key=test-hq-key', { method: 'POST', body: '{}' })).status).toBe(401);
   });

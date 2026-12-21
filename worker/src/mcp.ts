@@ -14,9 +14,23 @@ import { ToolError, json, sameSecret } from './util';
 import type { Env } from './env';
 
 export async function mcp(req: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
-  const key = /^Bearer (\S+)$/i.exec(req.headers.get('Authorization') ?? '')?.[1] ?? '';
-  if (!env.HQ_API_KEY || !key || !await sameSecret(key, env.HQ_API_KEY)) return json({ error: 'Not authorised.' }, 401, { 'WWW-Authenticate': 'Bearer' });
+  const header = req.headers.get('Authorization') ?? '';
+  // Forgive the usual copy-paste slips: "Bearer" typed as well as added by the connector, and spaces around the key.
+  const key = /^\s*(?:Bearer\s+)+(\S+)\s*$/i.exec(header)?.[1] ?? '';
+  const expected = (env.HQ_API_KEY ?? '').trim();
+  if (!expected || !key || !await sameSecret(key, expected)) {
+    console.warn('mcp: refused,', authProblem(header, key, expected)); // names the problem, never the key
+    return json({ error: 'Not authorised.' }, 401, { 'WWW-Authenticate': 'Bearer' });
+  }
   return createMcpHandler(() => server(env, url.origin), { corsOptions: false, allowedOriginHostnames: ['claude.ai', 'claude.com'], onerror: err => console.error('mcp', err) })(req, env, ctx);
+}
+
+function authProblem(header: string, key: string, expected: string): string {
+  if (!expected) return 'HQ_API_KEY is not set on the server';
+  if (!header) return 'no Authorization header';
+  if (!/^\s*Bearer\s/i.test(header)) return 'header does not start with "Bearer "';
+  if (!key) return 'key missing, or has a space inside it';
+  return key.length === expected.length ? 'key does not match (same length)' : 'key does not match (different length)';
 }
 
 // ------------------------------------------------------------------ what the tools accept
