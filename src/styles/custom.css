@@ -99,3 +99,12 @@ body.m #about{transition:none}
 @keyframes cuebounce{0%,100%{translate:0 -5px}50%{translate:0 6px}}
 body:not(.m) .cue{display:flex;bottom:74px;font-size:0;gap:0}
 @media (prefers-reduced-motion:reduce){.cue i,body.m .cue i{animation:none}}
+
+/* ---- gallery: the same bouncing arrow, as a button to the next page (phones have their own arrows) ---- */
+.gnext{position:absolute;left:50%;bottom:16px;z-index:6;width:44px;height:44px;margin-left:-22px;border-radius:50%;display:grid;place-items:center;background:rgba(8,18,34,.88);border:1px solid rgba(255,255,255,.4);transition:background .15s}
+.gnext:hover{background:var(--blue)}
+.gnext i{width:13px;height:13px;border:solid var(--orange);border-width:0 3px 3px 0;border-radius:2px;rotate:45deg;animation:gnext 1.5s ease-in-out infinite}
+.gnext:hover i{border-color:#fff}
+@keyframes gnext{0%,100%{translate:0 -5px}50%{translate:0 -1px}}
+body.m .gnext{display:none}
+@media (prefers-reduced-motion:reduce){.gnext i{animation:none;translate:0 -3px}}
