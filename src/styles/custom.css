@@ -72,7 +72,6 @@ linear-gradient(rgba(0,4,12,.75) 3px,rgba(130,175,240,.2) 3px 4px,transparent 4p
 radial-gradient(ellipse 70% 520px at 60% 0,rgba(63,134,230,.5),transparent),linear-gradient(#16305a,#0d1f3f 45%,#071226);
 background-size:100% 340px,100% 340px,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,100% 100%,100% 100%;
 background-repeat:repeat-y,repeat-y,repeat,repeat,repeat,repeat,repeat,repeat,no-repeat,no-repeat;border-top:3px solid var(--orange)}
-.exitfade{background:#16305a}
 @media (max-width:700px){#about{background-size:0 0,0 0,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,100% 100%,100% 100%}}
 
 /* ---- small fits ---- */
@@ -86,3 +85,17 @@ background-repeat:repeat-y,repeat-y,repeat,repeat,repeat,repeat,repeat,repeat,no
 body.m:has(#about.open) .mnav{display:none}
 .hero.full h1 br{display:none}
 body.m .cue{color:#fff;bottom:72px}body.m .cue i{height:22px}
+
+/* ---- between scenes: all the way to black and back ---- */
+.veil{position:fixed;inset:0;z-index:65;background:#000;opacity:0;pointer-events:none}
+.veil.timed{transition:opacity .65s ease-in-out}
+.base{opacity:1}
+body:not(.m) #about{margin-top:calc(var(--stageH,100vh)*-1);min-height:100vh}
+body:not(.m) #about:not(.shown){opacity:0;pointer-events:none}
+body.m #about{transition:none}
+
+/* ---- entrance: a small arrow that bounces at the bottom middle, just above "Scroll to start" ---- */
+.cue i,body.m .cue i{width:16px;height:16px;background:none;border:solid var(--orange);border-width:0 3px 3px 0;border-radius:2px;rotate:45deg;animation:cuebounce 1.5s ease-in-out infinite}
+@keyframes cuebounce{0%,100%{translate:0 -5px}50%{translate:0 6px}}
+body:not(.m) .cue{display:flex;bottom:74px;font-size:0;gap:0}
+@media (prefers-reduced-motion:reduce){.cue i,body.m .cue i{animation:none}}

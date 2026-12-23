@@ -6,6 +6,7 @@
 // An item is a site GalleryItem { title, desc, images, story?, specs?, price?, etsy? } plus optional display media:
 //   { short?, cutout?, height?, drawings?: [[src, label], ...] }.  With no cutout, its first photo shows as a framed print.
 //
+// With a mouse, these only work while the pointer is on the wall; around it, the wheel and middle button scroll the page.
 // Move: hold and drag (left or middle button, or a finger), wheel, arrow keys, or the arrows. Click something to step in.
 import * as T from 'three';
 import { vault } from './vault.js';
@@ -82,11 +83,11 @@ export function mountGallery(el, { look, items, onAsk, onSimilar, onStart, onPho
 
   // hold and drag: left or middle button, or a finger. A press that doesn't move is a click.
   let d = null;
-  on(ren.domElement, 'mousedown', e => { if (e.button === 1) e.preventDefault(); });
-  on(ren.domElement, 'pointerdown', e => { if (e.button > 1 || d) return; el.focus({ preventScroll: true }); ren.domElement.setPointerCapture(e.pointerId); d = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, far: 0, vx: 0, vy: 0, t: performance.now() }; });
+  on(ren.domElement, 'mousedown', e => { if (e.button === 1 && mine(e)) e.preventDefault(); });
+  on(ren.domElement, 'pointerdown', e => { if (e.button > 1 || d || !mine(e)) return; el.focus({ preventScroll: true }); ren.domElement.setPointerCapture(e.pointerId); d = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, far: 0, vx: 0, vy: 0, t: performance.now() }; });
   on(ren.domElement, 'pointermove', e => {
     const r = el.getBoundingClientRect(); px = (e.clientX - r.left) / r.width - .5; py = (e.clientY - r.top) / r.height - .5; wake();
-    if (!d || e.pointerId !== d.id) { if (e.pointerType === 'mouse') ren.domElement.style.cursor = hit(e) >= 0 ? 'pointer' : 'grab'; return; }
+    if (!d || e.pointerId !== d.id) { if (e.pointerType === 'mouse') ren.domElement.style.cursor = hit(e) >= 0 ? 'pointer' : mine(e) ? 'grab' : 'default'; return; }
     const dx = e.clientX - d.x, dy = e.clientY - d.y, t = performance.now(), dt = Math.max(8, t - d.t); d.far = Math.max(d.far, Math.hypot(e.clientX - d.x0, e.clientY - d.y0));
     if (d.far < 6) return; begin();
     ren.domElement.style.cursor = 'grabbing'; d.x = e.clientX; d.y = e.clientY; d.t = t; d.vx = lerp(d.vx, dx / dt, .4); d.vy = lerp(d.vy, dy / dt, .4);
@@ -94,9 +95,9 @@ export function mountGallery(el, { look, items, onAsk, onSimilar, onStart, onPho
   });
   const up = e => { if (!d || e.pointerId !== d.id) return; const g = d; d = null; ren.domElement.style.cursor = ''; if (e.type === 'pointercancel') return settle(); if (g.far < 6) { const i = hit(e); if (i >= 0) goTo(i, i === index && to.z ? 0 : grid || i === Math.round(to.i) ? 1 : to.z), grid && !to.z && overview(); return; } if (onEdge && !to.z && Math.abs(g.rest ?? 0) > 50) return onEdge(g.rest > 0 ? -1 : 1); if (performance.now() - g.t < 90) move(g.vx * 180, g.vy * 180); settle(); };
   on(ren.domElement, 'pointerup', up); on(ren.domElement, 'pointercancel', up); on(ren.domElement, 'auxclick', e => e.preventDefault());
-  if (wheel) on(ren.domElement, 'wheel', e => { if (e.ctrlKey) return; const k = e.deltaMode ? 30 : 1, dy = clamp(e.deltaY * k, -160, 160); begin(); const rest = move(0, -dy * (grid && !to.z ? 1.5 : .7)); if (!rest) e.preventDefault(); clearTimeout(idle); idle = setTimeout(settle, 220); }, { passive: false });
+  if (wheel) on(ren.domElement, 'wheel', e => { if (e.ctrlKey || !mine(e)) return; const k = e.deltaMode ? 30 : 1, dy = clamp(e.deltaY * k, -160, 160); begin(); const rest = move(0, -dy * (grid && !to.z ? 1.5 : .7)); if (!rest) e.preventDefault(); clearTimeout(idle); idle = setTimeout(settle, 220); }, { passive: false });
   on(el, 'keydown', e => { const k = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: grid ? 3 : 1, ArrowUp: grid ? -3 : -1 }[e.key]; if (k) { e.preventDefault(); if (Math.abs(k) === 3 && !to.z) { move(0, -k * 90); } else if (Math.abs(k) === 3) { if (index + k >= 0 && index + k < n) goTo(index + k); } else step(k); } else if (e.key === 'Escape' && to.z) overview(); else if (e.key === 'Enter' && e.target === el) goTo(index, 1); });
-  const v = new T.Vector3(), hit = e => { const r = el.getBoundingClientRect(); return A.hit((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2, cam, index); };
+  const v = new T.Vector3(), ndc = e => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2, cam]; }, hit = e => A.hit(...ndc(e), index), mine = e => e.pointerType === 'touch' || !A.inside || A.inside(...ndc(e));
 
   const size = () => { const w = el.clientWidth, h = el.clientHeight, p = Math.min(devicePixelRatio, w < 700 ? 1.6 : 1.75) * (slow ? .7 : 1); if (w === W && h === H && p === pr) return; const first = !W; W = w; H = h; pr = p; ren.setPixelRatio(p); ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (grid && !to.z) { to.y = clamp(first ? 99 : to.y, ...range()); if (first) cur.y = to.y; } };
   const q = new T.Quaternion(), pq = new T.Quaternion();

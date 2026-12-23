@@ -1,7 +1,8 @@
-// The home page: one scroll-driven sequence of full-screen scenes that fade into each other.
+// The home page: one scroll-driven sequence of full-screen scenes. Between scenes the page fades all the way to black,
+// changes scene while it's dark, and fades back in.
 //
-//   Scroll timeline, in viewport heights: entrance 80, custom design 50, fade to the gallery 60, gallery 50, fade to
-//   About 40. The gallery (src/gallery3d) loads by itself while the visitor is still further up.
+//   Scroll timeline, in viewport heights: entrance 15, fade, custom design 45, fade, gallery 50, fade, About. Each fade
+//   is FADE: out, dark, in. The gallery (src/gallery3d) loads by itself while the visitor is still further up.
 //   Phones (coarse pointer and < 820 px, or < 700 px wide) use a paged mode: swipe or ↑ ↓ to step, About slides up.
 //
 // The three forms send to the forms server (worker/) through src/lib/submit.ts. Which fields each one sends, and
@@ -40,12 +41,13 @@ if (M) document.body.classList.add('m');
 let vs = 0; // paged mode: the virtual scroll position, in viewport heights
 
 const lab = $('#lab'), stage = $('.stage'), hero = $('#hero'), cue = $('#cue'), cd = $('#cd'), base = $('#base');
-const exitFade = document.createElement('div');
-exitFade.className = 'exitfade'; exitFade.setAttribute('aria-hidden', 'true'); stage.append(exitFade);
+const about = $('#about');
+const veil = document.createElement('div'); // the black between scenes, over everything but the site's own buttons
+veil.className = 'veil'; veil.setAttribute('aria-hidden', 'true'); document.body.append(veil);
 let VH = innerHeight / 100, VW = innerWidth;
-const SEG = { hero: 80, dwell: 50, down: 60, gal: 50, exit: 40 };
-const T0 = SEG.hero, T1 = T0 + SEG.dwell, T2 = T1 + SEG.down, T3 = T2 + SEG.gal, TOT = T3 + SEG.exit;
-
+const FADE = { out: 42, dark: 12, in: 42 }, FADES = FADE.out + FADE.dark + FADE.in;
+const F0 = 15, T0 = F0 + FADES, T1 = T0 + 45, T2 = T1 + FADES, T3 = T2 + 50, TOT = T3 + FADES; // scenes start at 0, T0, T2, TOT
+const DARK = [F0, T1, T3].map(f => f + FADE.out + FADE.dark / 2); // the middle of each fade, where the scene changes
 function layoutLab() {
   VH = innerHeight / 100; VW = innerWidth;
   document.documentElement.style.setProperty('--stageH', VH * 100 + 'px');
@@ -58,35 +60,40 @@ layoutLab();
 
 const K = (v: number) => Math.max(0, Math.min(1, v));
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-let sv = 0, phase = 'entrance', aboutOpen = false;
+let sv = 0, phase = 'entrance', aboutOpen = false, turning = false;
 
 function labUpd() {
   const s = M ? vs : (scrollY - lab.offsetTop) / VH;
   sv = s;
-  const t3 = K((s - T1) / SEG.down), ho = 1 - ease(K(s / (T0 * 0.8)));
-  hero.style.opacity = String(ho); // the footage fades into the custom design page
-  hero.style.visibility = ho <= 0 ? 'hidden' : '';
+  let dark = 0;
+  for (const f of M ? [F0, T1] : [F0, T1, T3]) dark = Math.max(dark, Math.min(K((s - f) / FADE.out), K((f + FADES - s) / FADE.in)));
+  if (!turning) veil.style.opacity = String(ease(dark));
+  phase = s < DARK[0] ? 'entrance' : s < DARK[1] ? 'custom' : s < DARK[2] || M ? 'gallery' : 'about';
+  // one scene at a time; the others cost nothing
+  hero.style.visibility = phase === 'entrance' ? '' : 'hidden';
+  cd.style.visibility = phase === 'custom' ? '' : 'hidden';
+  base.style.visibility = phase === 'gallery' ? 'visible' : 'hidden';
   cue.style.opacity = String(1 - K(s / 20));
-  cd.classList.toggle('live', s > T0 * 0.6 && t3 < 0.3);
-  cd.style.visibility = t3 >= 0.999 || ho >= 0.999 ? 'hidden' : ''; // out of sight costs nothing
-  // custom design fades into the gallery, and the gallery into About
-  base.style.opacity = String(ease(t3));
-  base.style.visibility = t3 <= 0.001 ? 'hidden' : 'visible';
-  base.classList.toggle('live', t3 >= 0.98 && s < T3 + 6);
-  exitFade.style.opacity = String(M ? 0 : ease(K((s - T3) / SEG.exit)));
-  phase = s < T0 * 0.6 ? 'entrance' : s < T1 + SEG.down * 0.5 ? 'custom' : s < T3 + SEG.exit * 0.5 ? 'gallery' : 'about';
-  if (!M && scrollY > lab.offsetTop + lab.offsetHeight - VH * 120) phase = 'about';
+  cd.classList.toggle('live', s > T0 - 14 && s < T1 + 14);
+  base.classList.toggle('live', s >= T2 - 3 && s < T3 + 5);
+  if (!M) { // About waits in place under the black, then scrolls as normal
+    about.classList.toggle('shown', phase === 'about');
+    about.style.transform = phase === 'about' && s < TOT ? `translateY(${(s - TOT) * VH}px)` : '';
+  }
   if (M && aboutOpen) phase = 'about';
 }
 
 function jump(id: string) {
   if (M) {
     if (id === 'about') { openAbout(); return; }
-    if (aboutOpen) closeAbout();
-    tweenTo(id === 'custom' ? T0 : id === 'gallery' ? T2 : 0);
+    const to = id === 'custom' ? T0 : id === 'gallery' ? T2 : 0;
+    if (!aboutOpen && Math.abs(vs - to) < 1) return;
+    throughBlack(() => { hideAbout(); vs = to; });
     return;
   }
-  document.getElementById(id)?.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
+  const at = ({ entrance: 0, custom: T0, gallery: T2, about: TOT } as Record<string, number>)[id];
+  if (at === undefined || phase === id && Math.abs(sv - at) < 3) return;
+  throughBlack(() => scrollTo({ top: lab.offsetTop + at * VH + (at ? 2 : 0), behavior: 'instant' }));
 }
 function scrollToS(sVh: number) {
   if (M) { tweenTo(sVh); return; }
@@ -188,7 +195,7 @@ function openSide(s: 'l' | 'r') {
       }, RM ? 0 : 700);
     }, RM ? 0 : 450);
   };
-  if (Math.abs(sv - T0) > 25) { scrollToS(T0); setTimeout(go, RM ? 0 : 700); } else go();
+  if (sv < T0 - 14 || sv > T1 + 14) { scrollToS(T0); setTimeout(go, RM ? 0 : 700); } else go();
 }
 function closeSide() {
   if (!side) return;
@@ -496,6 +503,18 @@ function track() {
   }
 }
 let rq = 0;
+// Nobody gets left in the dark: if scrolling stops in the black part of a fade, it carries on the way it was going.
+let lastY = scrollY, down = true, rest = 0;
+addEventListener('scroll', () => {
+  if (M) return;
+  if (scrollY !== lastY) down = scrollY > lastY;
+  lastY = scrollY; clearTimeout(rest);
+  rest = window.setTimeout(() => {
+    if (side || turning || Number(veil.style.opacity) < 0.35) return;
+    const f = [F0, T1, T3].find(v => sv > v && sv < v + FADES);
+    if (f !== undefined) scrollToS(down ? f + FADES : f - 2);
+  }, 260);
+}, { passive: true });
 addEventListener('scroll', () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; track(); }); }, { passive: true });
 addEventListener('resize', () => {
   // Only re-measure on a real resize or rotation: phone URL bars change innerHeight a little while scrolling.
@@ -520,7 +539,7 @@ addEventListener('keydown', e => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); openPj((Number(pjCard.dataset.i) + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length); }
     return;
   }
-  if (e.key === 'Home') { e.preventDefault(); jump('entrance'); if (!M) scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); return; }
+  if (e.key === 'Home') { e.preventDefault(); jump('entrance'); return; }
   if (phase === 'gallery' && gal && !e.defaultPrevented && ['ArrowRight', 'ArrowLeft', 'Escape'].includes(e.key)) {
     e.preventDefault(); if (e.key === 'Escape') gal.overview(); else gal.step(e.key === 'ArrowRight' ? 1 : -1);
   } else if (phase === 'custom' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
@@ -536,10 +555,10 @@ document.addEventListener('focusin', e => {
 // ---------------------------------------------------------------- phones: paged mode
 let tw = 0;
 const STEPS = [0, T0, T2];
-const about = $('#about'), mUp = $<HTMLButtonElement>('#mUp'), mDn = $<HTMLButtonElement>('#mDn');
+const mUp = $<HTMLButtonElement>('#mUp'), mDn = $<HTMLButtonElement>('#mDn');
 function tweenTo(t: number) {
   if (tw) cancelAnimationFrame(tw);
-  const f = vs, d = Math.abs(t - f), dur = RM ? 0 : Math.max(450, Math.min(1100, d * 9)), st = performance.now();
+  const f = vs, d = Math.abs(t - f), dur = RM ? 0 : Math.max(450, Math.min(1900, d * 14)), st = performance.now();
   const fr = (now: number) => {
     const k = dur ? Math.min(1, (now - st) / dur) : 1, e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     vs = f + (t - f) * e; track();
@@ -552,37 +571,42 @@ function stepIdx() {
   STEPS.forEach((v, i) => { const d = Math.abs(v - vs); if (d < bd) { bd = d; b = i; } });
   return b;
 }
+/** Black out, change, and come back: menu jumps, and About on phones. */
+function throughBlack(change: () => void) {
+  if (turning) return;
+  turning = true; veil.classList.add('timed'); veil.style.opacity = '1';
+  setTimeout(() => {
+    change(); navState(); track();
+    setTimeout(() => { veil.style.opacity = '0'; setTimeout(() => { veil.classList.remove('timed'); turning = false; track(); }, RM ? 0 : 650); }, RM ? 0 : 160);
+  }, RM ? 0 : 650);
+}
 function openAbout() {
-  aboutOpen = true; about.classList.add('open'); about.scrollTop = 0;
-  setTimeout(() => { if (aboutOpen) lab.style.visibility = 'hidden'; }, RM ? 0 : 650);
-  track(); navState();
+  throughBlack(() => { aboutOpen = true; about.classList.add('open'); about.scrollTop = 0; lab.style.visibility = 'hidden'; });
 }
-function closeAbout() {
-  aboutOpen = false; lab.style.visibility = ''; about.classList.remove('open');
-  track(); navState();
-}
+function hideAbout() { aboutOpen = false; lab.style.visibility = ''; about.classList.remove('open'); }
+function closeAbout() { throughBlack(hideAbout); }
 function step(dir: number) {
-  if (side || tw) return;
+  if (side || tw || turning) return;
   if (aboutOpen) { if (dir < 0) closeAbout(); return; }
   const i = stepIdx() + dir;
   if (i >= STEPS.length) { openAbout(); return; }
   if (i < 0) return;
-  tweenTo(STEPS[i]);
+  throughBlack(() => { vs = STEPS[i]; });
 }
 function navState() { mUp.disabled = !aboutOpen && stepIdx() === 0; mDn.disabled = aboutOpen; }
 
+document.addEventListener('click', e => {
+  const a = (e.target as HTMLElement).closest('a[href^="#"]');
+  if (!a) return;
+  const id = a.getAttribute('href')!.slice(1);
+  if (!['entrance', 'custom', 'gallery', 'about'].includes(id)) return;
+  e.preventDefault(); jump(id);
+}, true);
 if (M) {
-  document.addEventListener('click', e => {
-    const a = (e.target as HTMLElement).closest('a[href^="#"]');
-    if (!a) return;
-    const id = a.getAttribute('href')!.slice(1);
-    if (!['entrance', 'custom', 'gallery', 'about'].includes(id)) return;
-    e.preventDefault(); jump(id);
-  }, true);
   mUp.onclick = () => step(-1); mDn.onclick = () => step(1);
   about.insertAdjacentHTML('afterbegin', '<button type="button" class="btn btn-sm mback" id="mBack">&uarr; Back to the gallery</button>');
   about.append($('footer'));
-  $('#mBack').onclick = closeAbout;
+  $('#mBack').onclick = () => closeAbout();
   let sx = 0, sy = 0, stt = 0;
   stage.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; stt = Date.now(); }, { passive: true });
   stage.addEventListener('touchmove', e => { if (!(e.target as HTMLElement).closest('input,textarea')) e.preventDefault(); }, { passive: false });
