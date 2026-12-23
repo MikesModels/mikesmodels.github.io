@@ -1,0 +1,39 @@
+/* Styles for the 3D gallery (stage.js). Uses the site's own fonts and colors. */
+.g3{position:relative;container-type:inline-size;overflow:hidden;background:#050d1a;color:#fff;outline-offset:-4px}
+.g3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none}
+.g3-ui{position:absolute;inset:0;pointer-events:none;z-index:5}
+.g3-ui button{pointer-events:auto;font:600 16px/1 Barlow,system-ui,sans-serif;color:#fff;cursor:pointer;border-radius:6px}
+.g3-ui [hidden]{display:none!important}
+.g3-info{position:absolute;left:24px;bottom:22px;max-width:330px;text-shadow:0 1px 10px rgba(4,9,18,.9)}
+.g3-info h2{font:700 clamp(34px,4.4cqw,52px)/.95 "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase;margin:0;text-wrap:balance}
+.g3-info p{font:400 17px/1.4 Barlow,system-ui,sans-serif;margin:8px 0 0}
+.g3-info .g3-spec{font:500 14px/1.4 "JetBrains Mono",monospace;color:#bcd2f0}
+.g3-ui .g3-ask{margin-top:14px;min-height:48px;padding:0 20px;background:#f26b1d;color:#1b0b02;border:0;text-shadow:none}
+.g3-in .g3-info{background:rgba(8,18,34,.86);padding:18px 20px;border-radius:6px;text-shadow:none}
+.g3-links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}
+.g3-links a,.g3-ui .g3-links button{pointer-events:auto;font:500 16px/1.2 Barlow,system-ui,sans-serif;color:#fff;background:none;border:0;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+.g3-over .g3-info{left:auto;right:150px;top:17px;bottom:auto;max-width:none;display:flex;align-items:center;gap:14px;background:rgba(8,18,34,.82);padding:9px 14px;border-radius:6px}
+.g3-over .g3-info h2{font-size:22px}
+.g3-over .g3-info p{margin:0;font-size:15px}
+.g3-ctl{position:absolute;right:20px;bottom:22px;display:flex;gap:8px;align-items:center;font:500 15px "JetBrains Mono",monospace}
+.g3-ctl span{background:rgba(8,18,34,.82);padding:6px 10px;border-radius:4px}
+.g3-ui .g3-ctl button{min-width:48px;height:48px;border:1px solid rgba(255,255,255,.75);background:rgba(8,18,34,.72);font-size:20px}
+.g3-ui .g3-ctl .g3-all{padding:0 16px;font-size:16px}
+.g3-ui .g3-ctl button:hover{background:#1f5fbf}
+@container(max-width:640px){
+.g3-info,.g3-in .g3-info{left:14px;right:14px;bottom:78px;max-width:none;background:rgba(8,18,34,.86);padding:12px 14px;border-radius:6px}
+.g3-info h2{font-size:32px}
+.g3-info p{font-size:16px;margin-top:4px}
+.g3-ui .g3-ask{position:absolute;left:0;top:calc(100% + 12px);margin:0;padding:0 14px}
+.g3-ctl{right:14px;bottom:18px;gap:6px}
+.g3-ctl span{padding:6px 7px}
+.g3-in .g3-ctl span{display:none}
+.g3-ui .g3-ctl .g3-all{padding:0 12px}
+.g3-over .g3-info{right:14px;top:auto;bottom:78px;display:block}
+.g3-over .g3-info h2{font-size:26px}
+}
+.g3-flat{overflow:auto}
+.g3-flat .g3-ui{position:static;pointer-events:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding:80px 20px 20px}
+.g3-flat figure{margin:0}
+.g3-flat img{width:100%;border-radius:4px}
+.g3 canvas{opacity:0;transition:opacity .5s}.g3-ready canvas{opacity:1}

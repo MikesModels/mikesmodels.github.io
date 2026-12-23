@@ -18,10 +18,9 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <main>
-<section id="lab" aria-label="The lab">
+<section id="lab" aria-label="Custom design and gallery">
 <i class="mk" id="entrance"></i><i class="mk" id="custom"></i><i class="mk" id="gallery"></i>
 <div class="stage">
-<x-include src="lab-world"></x-include>
 
 <div class="hero full" id="hero">
 <div class="ht"><h1>Engineered <span>objects,</span><br>made by hand.</h1></div>
@@ -31,18 +30,20 @@
 <div class="stand"><div class="wire3d"></div><div class="pr"><div class="lyr"></div><div class="gan"><div class="noz"></div></div><div class="bed"></div></div></div>
 </div>
 </div>
-<div class="cue" id="cue">Scroll to enter the lab<i></i></div>
+<div class="cue" id="cue">Scroll to start<i></i></div>
 
-<div class="labui" id="labui">
-<div class="tt"><span class="lbl">The lab &middot; custom design</span><h2>Request a custom project</h2><p>Pick a side of the table.</p></div>
-<button type="button" class="pick2 l" data-side="l"><span class="lbl" style="color:var(--blue)">Left side &middot; blueprints</span><h3>Get started now</h3><p>You know what you need: files, sketches or exact sizes. Spec it and get a quote.</p><div class="go">Work at the blueprint side &rarr;</div></button>
-<button type="button" class="pick2 r" data-side="r"><span class="lbl" style="color:var(--orange)">Right side &middot; sketchbook</span><h3>Help me build it</h3><p>You have an idea or a problem. A few guided questions and we design it together.</p><div class="go">Work at the sketchbook side &rarr;</div></button>
+<div class="cd" id="cd">
+<i class="cd-half l"></i><i class="cd-half r"></i>
+<x-include src="gear"></x-include>
+<h2 class="cd-title"><span>Custom</span> <span>Design</span></h2>
+<div class="cd-texts">
+<div class="cd-t l"><h3>Turn your Idea into Reality</h3><p>Have an idea but don't know where to go? Answer a few questions and we will design and build it together.</p><button type="button" class="cd-go" data-side="r">Let's Get Started!</button></div>
+<div class="cd-t r"><h3>Need that final step?</h3><p>Submit your specs, say what needs to be done, and we will complete your project together.</p><button type="button" class="cd-go" data-side="l">Dive Right In</button></div>
+</div>
 </div>
 
 <div class="base" id="base">
-<div class="helix"><div class="hx" id="bgc" aria-hidden="true"></div><div class="hx" id="hx"></div></div><div class="fog"></div>
-<div class="gui"><div class="tt"><span class="lbl">Lower lab &middot; gallery</span><h2>The work</h2></div>
-<div class="bot"><button type="button" class="btn btn-sm" id="gPrev" aria-label="Previous project">&larr;</button><span class="count" id="gCount">01 / 01</span><button type="button" class="btn btn-sm" id="gNext" aria-label="Next project">&rarr;</button><a class="btn btn-sm skip" href="#about">Skip gallery &darr;</a></div></div>
+<div id="gal"><p class="g3-load">Loading the gallery</p></div>
 </div>
 </div>
 </section>
@@ -73,10 +74,10 @@
 
 <footer><span>&copy; 2026 Mike's Models&trade;. All rights reserved.</span><span><a href="mailto:mikes3dmodels@gmail.com">mikes3dmodels@gmail.com</a> &middot; <a href="#entrance" class="top">Back to top &uarr;</a></span></footer>
 
-<!-- LEFT FORM: spec sheet ("Get started now"). Field names match src/data/form-specs.ts (spec). -->
+<!-- LEFT FORM: spec sheet ("Dive Right In"). Field names match src/data/form-specs.ts (spec). -->
 <div class="formwrap" id="fwL" aria-hidden="true">
-<form class="sheet bp" id="formL" novalidate aria-label="Get started now: custom project request">
-<div class="sheet-top"><span class="lbl">DWG <span class="reqno">MM-0000</span> &middot; Custom project request</span><button type="button" class="btn btn-sm" data-back>&larr; Back to the table <span class="kbd" style="background:transparent;color:#fff">Esc</span></button></div>
+<form class="sheet bp" id="formL" novalidate aria-label="Dive Right In: custom project request">
+<div class="sheet-top"><span class="lbl">DWG <span class="reqno">MM-0000</span> &middot; Custom project request</span><button type="button" class="btn btn-sm" data-back>&larr; Back <span class="kbd" style="background:transparent;color:#fff">Esc</span></button></div>
 <div class="f2">
 <label class="field"><span class="lbl">Name *</span><input name="name" autocomplete="name" maxlength="80"></label>
 <label class="field"><span class="lbl">Email *</span><input name="email" type="email" autocomplete="email" maxlength="120"></label>
@@ -95,14 +96,14 @@
 <div class="err w3" id="errL" role="alert"></div>
 </div>
 <div class="titleblock"><span>SCALE NTS</span><span>REV A</span><span class="tbdate">DATE</span><span>SPEC BY YOU</span><div><button class="btn btn-p" type="submit">Send for quote &rarr;</button></div></div>
-<div class="stamp"><div class="big">RECEIVED</div><h3 style="font-size:24px">Request sent.</h3><p class="stamp-p">Reference <b class="ref"></b>. I'll reply by email.</p><button type="button" class="btn btn-p" data-back>Back to the table</button></div>
+<div class="stamp"><div class="big">RECEIVED</div><h3 style="font-size:24px">Request sent.</h3><p class="stamp-p">Reference <b class="ref"></b>. I'll reply by email.</p><button type="button" class="btn btn-p" data-back>Back</button></div>
 </form>
 </div>
 
-<!-- RIGHT FORM: guided ("Help me build it"). Field names match src/data/form-specs.ts (guided). -->
+<!-- RIGHT FORM: guided ("Let's Get Started!"). Field names match src/data/form-specs.ts (guided). -->
 <div class="formwrap" id="fwR" aria-hidden="true">
-<form class="sheet sk" id="formR" novalidate aria-label="Help me build it: guided project request">
-<div class="sheet-top"><span class="lbl" style="color:var(--ink)">Sketchbook &middot; Design help request <span class="reqno">MM-0000</span></span><button type="button" class="btn btn-sm" data-back>&larr; Back to the table <span class="kbd">Esc</span></button></div>
+<form class="sheet sk" id="formR" novalidate aria-label="Let's Get Started: guided project request">
+<div class="sheet-top"><span class="lbl" style="color:var(--ink)">Sketchbook &middot; Design help request <span class="reqno">MM-0000</span></span><button type="button" class="btn btn-sm" data-back>&larr; Back <span class="kbd">Esc</span></button></div>
 <div class="steps-bar" id="sbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 
 <div class="step on" data-n="1"><span class="lbl">Step 1 of 5</span><h3>What kind of thing is it?</h3><p class="q">Pick the closest one. No wrong answers.</p>
@@ -148,7 +149,7 @@
 <div class="ts"></div>
 <div class="err" id="errR" role="alert" style="margin-top:12px"></div>
 <div class="nav-steps"><button type="button" class="btn" id="rBack">&larr; Back</button><span class="hand" id="encourage" style="font-size:20px"></span><button type="button" class="btn btn-p" id="rNext">Next &rarr;</button></div>
-<div class="stamp"><div class="big">GOT IT</div><h3 style="font-size:24px">Your idea is on the desk.</h3><p class="stamp-p">Reference <b class="ref"></b>. I'll reply by email with questions or a first concept.</p><button type="button" class="btn btn-p" data-back>Back to the table</button></div>
+<div class="stamp"><div class="big">GOT IT</div><h3 style="font-size:24px">Your idea is in.</h3><p class="stamp-p">Reference <b class="ref"></b>. I'll reply by email with questions or a first concept.</p><button type="button" class="btn btn-p" data-back>Back</button></div>
 </form>
 </div>
 

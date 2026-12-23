@@ -1,0 +1,88 @@
+/* The custom design page (.cd), the gallery's place in the stage, and About's backdrop.
+   The site gets a little richer on the way down: a drawing board here, the lit display wall next, then About. */
+
+/* ---- custom design: paper on the left, blueprint on the right, the split and the gear on the page's exact centre ---- */
+.cd{position:absolute;inset:0;z-index:4;overflow:hidden;color:var(--ink);--gs:min(36vw,56vh);transition:transform .8s cubic-bezier(.3,.7,.2,1)}
+.cd-half{position:absolute;top:0;bottom:0;width:50%}
+.cd-half.l{left:0;background:radial-gradient(ellipse 100% 85% at 100% 50%,#fff,#f0f4f9 38%,#d5dfec 78%,#bccadd)}
+.cd-half.r{right:0;background:radial-gradient(ellipse 100% 85% at 0 50%,#3079e0,#1f5fbf 34%,#113c86 74%,#0a2452)}
+/* blueprint grid, then wall panels: a seam every 320px with a bolt in each corner, measured out from the centre line */
+.cd-half::before{content:"";position:absolute;inset:0;--g:rgba(31,95,191,.13);--s:rgba(14,40,80,.17);--h:rgba(255,255,255,.85);--b:rgba(14,40,80,.26);
+background-image:radial-gradient(circle 4px at 18px 18px,var(--b) 88%,transparent),radial-gradient(circle 4px at 302px 18px,var(--b) 88%,transparent),radial-gradient(circle 4px at 18px 302px,var(--b) 88%,transparent),radial-gradient(circle 4px at 302px 302px,var(--b) 88%,transparent),
+linear-gradient(var(--s) 2px,var(--h) 2px 3px,transparent 3px),linear-gradient(90deg,var(--s) 2px,var(--h) 2px 3px,transparent 3px),linear-gradient(var(--g) 1px,transparent 1px),linear-gradient(90deg,var(--g) 1px,transparent 1px);
+background-size:320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,32px 32px,32px 32px;background-position:0 calc(50% + 160px)}
+.cd-half.l::before{background-position:100% calc(50% + 160px)}
+.cd-half.r::before{--g:rgba(255,255,255,.1);--s:rgba(3,14,38,.42);--h:rgba(150,195,255,.24);--b:rgba(170,208,255,.42)}
+/* a lit strip down each outer edge, the same light the display wall uses */
+.cd-half::after{content:"";position:absolute;top:16%;bottom:16%;width:3px;border-radius:2px}
+.cd-half.l::after{left:7px;background:var(--blue);opacity:.55}
+.cd-half.r::after{right:7px;background:#dcebff;box-shadow:0 0 14px 2px rgba(120,175,255,.7)}
+.cd-geo{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cd-geo.l{clip-path:inset(0 50% 0 0);color:rgba(31,95,191,.26)}.cd-geo.r{clip-path:inset(0 0 0 50%);color:rgba(190,218,255,.28)}
+.cd-geo svg{position:absolute;left:50%;top:50%;width:calc(var(--gs)*2.95);height:calc(var(--gs)*2.95);transform:translate(-50%,-50%)}
+.cd-seam{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(transparent,#dcebff 25%,#fff 50%,#dcebff 75%,transparent)}
+.cd-gear{position:absolute;left:50%;top:50%;width:var(--gs);height:var(--gs);transform:translate(-50%,-50%);pointer-events:none}
+.cd-gear>div{position:absolute;inset:0}
+.cd-gear .ga{clip-path:inset(-10% 50% -10% -10%)}.cd-gear .gb{clip-path:inset(-10% -50% -10% 50%)}
+.cd-gear svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cd-gear .turn{animation:cdturn 120s linear infinite;will-change:transform}
+@keyframes cdturn{to{transform:rotate(360deg)}}
+.cd-title{position:absolute;left:0;right:0;top:78px;display:grid;grid-template-columns:1fr 1fr;font-size:min(9.4vw,17vh);line-height:.92;white-space:nowrap}
+.cd-title span:first-child{text-align:right;padding-right:.11em}.cd-title span:last-child{padding-left:.11em;color:#fff}
+.cd-t{position:absolute;bottom:66px;width:min(330px,25vw);display:flex;flex-direction:column;align-items:flex-start}
+.cd-t.l{left:5vw}.cd-t.r{right:5vw;color:#fff}
+.cd-t h3{font-size:clamp(28px,3.2vw,44px);line-height:.98;text-wrap:balance}
+.cd-t p{font-size:clamp(16px,1.35vw,19px);line-height:1.42;margin-top:10px;min-height:5.68em}
+.cd-go{margin-top:14px;min-height:52px;padding:0 24px;border:0;border-radius:var(--radius);font:600 18px/1 var(--sans);cursor:pointer;white-space:nowrap;background:var(--orange);color:#1b0b02;transition:transform .15s,box-shadow .15s}
+.cd-t.r .cd-go{background:#fff;color:var(--blue-deep)}
+.cd-go:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(5,16,36,.28)}
+.cd:not(.live) .cd-go{pointer-events:none}
+/* picking a side moves in on it, and its form lies on top */
+.zoomed .cd.to-r{transform-origin:0 50%;transform:scale(1.7)}.zoomed .cd.to-l{transform-origin:100% 50%;transform:scale(1.7)}
+.zoomed .cd .cd-t,.zoomed .cd .cd-title{opacity:0;transition:opacity .3s}
+.formwrap.on{background:rgba(6,16,34,.42)}
+@media (max-width:700px),(max-aspect-ratio:4/5){
+.cd{--gs:min(60vw,31vh);display:grid;grid-template-rows:auto 1fr auto;padding:70px 0 74px}
+.cd-title{position:relative;top:auto;font-size:min(14.5vw,9vh);z-index:1}
+.cd-gear{position:relative;left:auto;top:auto;transform:none;place-self:center;grid-row:2}
+.cd-geo svg{top:40%}
+.cd-texts{position:relative;grid-row:3;display:grid;grid-template-columns:1fr 1fr}
+.cd-t{position:static;width:auto;padding:0 12px 0 16px}.cd-t.r{padding:0 16px 0 14px}
+.cd-t h3{font-size:clamp(24px,7vw,32px)}
+.cd-t p{font-size:16px;line-height:1.32;margin-top:6px;flex:1;min-height:0}
+.cd-go{margin-top:12px;min-height:48px;padding:0 10px;font-size:16px;width:100%}
+.cd-half::after{display:none}
+}
+
+/* ---- the gallery fills the stage ---- */
+.base{background:#050d1a}
+.base .g3{position:absolute;inset:0}
+.base:not(.live) .g3 canvas,.base:not(.live) .g3-ui button{pointer-events:none}
+.g3-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--on-dark-muted);font:500 14px var(--mono)}
+.g3-over .g3-info{right:180px!important}
+.g3-info{left:5vw}.g3-ctl{right:5vw!important}
+body.m .mnav{left:50%;right:auto;bottom:12px;transform:translateX(-50%);flex-direction:row;gap:10px}
+body.m .g3-ctl{bottom:74px;right:14px!important}body.m .g3-info{left:14px;right:14px;bottom:134px}body.m .g3-over .g3-info{right:14px!important;bottom:134px}
+
+/* ---- About: the same hall, further in ---- */
+#about{background-color:#071226;background-image:
+linear-gradient(90deg,transparent 7px,#dcebff 7px 10px,transparent 10px),linear-gradient(270deg,transparent 7px,#3f8dff 7px 10px,transparent 10px),
+radial-gradient(circle 4px at 18px 18px,rgba(150,185,235,.34) 88%,transparent),radial-gradient(circle 4px at 302px 18px,rgba(150,185,235,.34) 88%,transparent),radial-gradient(circle 4px at 18px 302px,rgba(150,185,235,.34) 88%,transparent),radial-gradient(circle 4px at 302px 302px,rgba(150,185,235,.34) 88%,transparent),
+linear-gradient(rgba(0,4,12,.75) 3px,rgba(130,175,240,.2) 3px 4px,transparent 4px),linear-gradient(90deg,rgba(0,4,12,.75) 3px,rgba(130,175,240,.2) 3px 4px,transparent 4px),
+radial-gradient(ellipse 70% 520px at 60% 0,rgba(63,134,230,.5),transparent),linear-gradient(#16305a,#0d1f3f 45%,#071226);
+background-size:100% 340px,100% 340px,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,100% 100%,100% 100%;
+background-repeat:repeat-y,repeat-y,repeat,repeat,repeat,repeat,repeat,repeat,no-repeat,no-repeat;border-top:3px solid var(--orange)}
+.exitfade{background:#16305a}
+@media (max-width:700px){#about{background-size:0 0,0 0,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,100% 100%,100% 100%}}
+
+/* ---- small fits ---- */
+.hint:empty{display:none}
+.hero.full h1 span{display:block}
+@media (min-width:701px){
+.g3-over .g3-ctl{top:17px;bottom:auto;right:170px!important}.g3-ui .g3-over .g3-ctl button,.g3-over .g3-ctl button{height:36px!important;min-width:44px!important}
+.g3-over .g3-info{right:410px!important;padding:7px 14px}
+}
+@media (min-width:701px) and (max-height:740px){.cd{--gs:min(34vw,50vh)}.cd-title{top:62px;font-size:min(9.4vw,15vh)}}
+body.m:has(#about.open) .mnav{display:none}
+.hero.full h1 br{display:none}
+body.m .cue{color:#fff;bottom:72px}body.m .cue i{height:22px}
