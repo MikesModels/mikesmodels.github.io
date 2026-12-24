@@ -25,7 +25,7 @@ export function mountGallery(el, { look, items, onAsk, onSimilar, onStart, onPho
   try { ren = new T.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' }); }
   catch { // no 3D on this device: a plain photo list with the same words
     el.classList.add('g3-flat'); ui.innerHTML = items.map(i => `<figure>${i.images?.[0] ? `<img src="${esc(i.images[0])}" alt="${esc(i.title)}" loading="lazy">` : ''}<figcaption><b>${esc(i.title)}</b> ${esc(i.desc)}</figcaption></figure>`).join('');
-    return { goTo() {}, overview() {}, setProgress() {}, destroy() { gone = true; ac.abort(); ui.remove(); } };
+    return { goTo() {}, overview() {}, step() {}, setProgress() {}, down() { if (el.scrollTop + el.clientHeight > el.scrollHeight - 20) return false; el.scrollTo({ top: el.scrollHeight, behavior: RM ? 'auto' : 'smooth' }); return true; }, destroy() { gone = true; ac.abort(); ui.remove(); } };
   }
   ren.debug.checkShaderErrors = !!import.meta.env?.DEV; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.domElement.setAttribute('aria-hidden', 'true'); el.prepend(ren.domElement);
   const s = new T.Scene(), cam = new T.PerspectiveCamera(FOV, 1, .1, 90), bill = [];
@@ -61,6 +61,8 @@ export function mountGallery(el, { look, items, onAsk, onSimilar, onStart, onPho
   };
   const goTo = (i, z = grid ? 1 : to.z) => { index = clamp(i, 0, n - 1); to.i = index; to.z = z; if (grid && z) { const p = A.spot(index); to.x = p.x; to.y = p.y; } words(); };
   const overview = () => { to.z = 0; if (grid) { to.x = 0; to.y = clamp(A.spot(index).y, ...range()); } words(); };
+  // The arrow under the wall: first to the bottom row, whole view; false once it's (nearly) there, so the page can move on.
+  const down = () => { const y = grid ? range()[0] : 0; if (!grid || !to.z && to.y - y < .3 && Math.abs(cur.y - y) < 1) return false; to.z = 0; to.x = 0; to.y = y; from = null; words(); return true; };
   const step = d => { if (grid && !to.z) goTo(index, 1); else goTo(index + d); };
   // where a drag or wheel began. A short, clear move goes on to the next one instead of springing back.
   let from = null; const begin = () => { from ??= { ...to, index }; };
@@ -117,7 +119,7 @@ export function mountGallery(el, { look, items, onAsk, onSimilar, onStart, onPho
   const ro = new ResizeObserver(() => wake(400)); ro.observe(el);
   words();
   return {
-    goTo, overview, step,
+    goTo, overview, step, down,
     setProgress(p) { if (grid) { if (!to.z) { const [a, b] = range(); to.y = lerp(b, a, clamp(p, 0, 1)); } } else { to.i = clamp(p, 0, 1) * (n - 1); index = Math.round(to.i); words(); } wake(); },
     destroy() { gone = true; ac.abort(); io.disconnect(); ro.disconnect(); vis = false; s.traverse(o => { o.geometry?.dispose(); [o.material].flat().forEach(m => m?.map?.dispose()); }); ren.dispose(); ren.domElement.remove(); ui.remove(); },
     _jump(i, z) { size(); if (z || !grid) goTo(i, z); else overview(); Object.assign(cur, to); wake(4000); }, _info: () => ren.info.render,

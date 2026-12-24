@@ -74,6 +74,7 @@ function labUpd() {
   cd.style.visibility = phase === 'custom' ? '' : 'hidden';
   base.style.visibility = phase === 'gallery' ? 'visible' : 'hidden';
   cue.style.opacity = String(1 - K(s / 20));
+  cue.style.visibility = s < 18 ? '' : 'hidden'; // it's a link: not clickable once it has faded
   cd.classList.toggle('live', s > T0 - 14 && s < T1 + 14);
   base.classList.toggle('live', s >= T2 - 3 && s < T3 + 5);
   if (!M) { // About waits in place under the black, then scrolls as normal
@@ -498,6 +499,7 @@ const hint = $('#hint'), railLinks = $$('.rail a');
 function track() {
   labUpd();
   if (phase !== lastPh) {
+    if (phase === 'entrance' || phase === 'custom') gal?.setProgress(0); // coming down the page starts at the top of the wall
     lastPh = phase; hint.innerHTML = HINTS[phase];
     railLinks.forEach(a => a.classList.toggle('on', a.dataset.s === phase));
   }
@@ -600,10 +602,12 @@ document.addEventListener('click', e => {
   if (!a) return;
   const id = a.getAttribute('href')!.slice(1);
   if (!['entrance', 'custom', 'gallery', 'about'].includes(id)) return;
-  e.preventDefault(); jump(id);
+  e.preventDefault();
+  if (a.classList.contains('gnext') && gal?.down()) return; // first to the bottom of the wall, then to About
+  jump(id);
 }, true);
 if (M) {
-  mUp.onclick = () => step(-1); mDn.onclick = () => step(1);
+  mUp.onclick = () => step(-1); mDn.onclick = () => { if (phase === 'gallery' && !tw && !turning && gal?.down()) return; step(1); }; // like the desktop arrow: bottom of the wall first
   about.insertAdjacentHTML('afterbegin', '<button type="button" class="btn btn-sm mback" id="mBack">&uarr; Back to the gallery</button>');
   about.append($('footer'));
   $('#mBack').onclick = () => closeAbout();

@@ -75,7 +75,7 @@ background-repeat:repeat-y,repeat-y,repeat,repeat,repeat,repeat,repeat,repeat,no
 @media (max-width:700px){#about{background-size:0 0,0 0,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,320px 320px,100% 100%,100% 100%}}
 
 /* ---- small fits ---- */
-.hint:empty{display:none}
+.hint:empty{display:none}.hint{pointer-events:none}
 .hero.full h1 span{display:block}
 @media (min-width:701px){
 .g3-over .g3-ctl{top:17px;bottom:auto;right:170px!important}.g3-ui .g3-over .g3-ctl button,.g3-over .g3-ctl button{height:36px!important;min-width:44px!important}
@@ -97,10 +97,16 @@ body.m #about{transition:none}
 /* ---- entrance: a small arrow that bounces at the bottom middle, just above "Scroll to start" ---- */
 .cue i,body.m .cue i{width:16px;height:16px;background:none;border:solid var(--orange);border-width:0 3px 3px 0;border-radius:2px;rotate:45deg;animation:cuebounce 1.5s ease-in-out infinite}
 @keyframes cuebounce{0%,100%{translate:0 -5px}50%{translate:0 6px}}
-body:not(.m) .cue{display:flex;bottom:74px;font-size:0;gap:0}
-@media (prefers-reduced-motion:reduce){.cue i,body.m .cue i{animation:none}}
+/* it's a link to the next page: the same round button as the gallery's, and "Scroll to start" under it is clickable too */
+.cue{pointer-events:auto;text-decoration:none}
+body:not(.m) .cue{display:grid;place-items:center;bottom:62px;width:44px;height:44px;border-radius:50%;background:rgba(8,18,34,.88);border:1px solid rgba(255,255,255,.4);font-size:0;gap:0;transition:background .15s}
+body:not(.m) .cue::after{content:"";position:absolute;left:50%;top:0;width:190px;height:100px;transform:translateX(-50%)}
+body:not(.m) .cue:hover{background:var(--blue)}
+body:not(.m) .cue i{width:13px;height:13px;animation-name:gnext}
+body:not(.m) .cue:hover i{border-color:#fff}
+@media (prefers-reduced-motion:reduce){body:not(.m) .cue i,body.m .cue i{animation:none}}
 
-/* ---- gallery: the same bouncing arrow, as a button to the next page (phones have their own arrows) ---- */
+/* ---- gallery: the same bouncing arrow, as a button: to the bottom of the wall, then to the next page (phones have their own arrows) ---- */
 .gnext{position:absolute;left:50%;bottom:16px;z-index:6;width:44px;height:44px;margin-left:-22px;border-radius:50%;display:grid;place-items:center;background:rgba(8,18,34,.88);border:1px solid rgba(255,255,255,.4);transition:background .15s}
 .gnext:hover{background:var(--blue)}
 .gnext i{width:13px;height:13px;border:solid var(--orange);border-width:0 3px 3px 0;border-radius:2px;rotate:45deg;animation:gnext 1.5s ease-in-out infinite}
