@@ -14,7 +14,7 @@ const LOOKS = { case: vault }, FOV = 34, TAN = Math.tan(FOV / 2 * Math.PI / 180)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-export function mountGallery(el, { look, items, onAsk, onSimilar, onStart, onPhotos, onEtsy, onEdge, wheel = true }) {
+export function mountGallery(el, { look, items, onAsk, onSimilar, onStart, onPhotos, onEtsy, onEdge, onLost, wheel = true }) {
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, ac = new AbortController(), on = (t, k, f, o) => t.addEventListener(k, f, { signal: ac.signal, ...o });
   el.classList.add('g3'); el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Project gallery');
   const ui = document.createElement('div'); ui.className = 'g3-ui';
@@ -28,6 +28,10 @@ export function mountGallery(el, { look, items, onAsk, onSimilar, onStart, onPho
     return { goTo() {}, overview() {}, step() {}, setProgress() {}, down() { if (el.scrollTop + el.clientHeight > el.scrollHeight - 20) return false; el.scrollTo({ top: el.scrollHeight, behavior: RM ? 'auto' : 'smooth' }); return true; }, destroy() { gone = true; ac.abort(); ui.remove(); } };
   }
   ren.debug.checkShaderErrors = !!import.meta.env?.DEV; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.domElement.setAttribute('aria-hidden', 'true'); el.prepend(ren.domElement);
+  // The browser can take the graphics away (sleep, driver update, too many 3D tabs). Once it gives them back, or after a
+  // few seconds anyway, ask the page to build the gallery again; otherwise the wall would stay blank.
+  let lost = 0; const again = () => { clearTimeout(lost); if (!gone) onLost?.(); };
+  on(ren.domElement, 'webglcontextlost', () => { lost = setTimeout(again, 4000); }); on(ren.domElement, 'webglcontextrestored', again);
   const s = new T.Scene(), cam = new T.PerspectiveCamera(FOV, 1, .1, 90), bill = [];
   let awake = 0, vis = false, running = false, ready = false, gone = false; const wake = (ms = 700) => { awake = Math.max(awake, performance.now() + ms); if (vis && ready && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   let last = 0, W = 0, H = 0, pr = 0, slow = 0, frames = 0;
@@ -121,7 +125,7 @@ export function mountGallery(el, { look, items, onAsk, onSimilar, onStart, onPho
   return {
     goTo, overview, step, down,
     setProgress(p) { if (grid) { if (!to.z) { const [a, b] = range(); to.y = lerp(b, a, clamp(p, 0, 1)); } } else { to.i = clamp(p, 0, 1) * (n - 1); index = Math.round(to.i); words(); } wake(); },
-    destroy() { gone = true; ac.abort(); io.disconnect(); ro.disconnect(); vis = false; s.traverse(o => { o.geometry?.dispose(); [o.material].flat().forEach(m => m?.map?.dispose()); }); ren.dispose(); ren.domElement.remove(); ui.remove(); },
+    destroy() { gone = true; clearTimeout(lost); ac.abort(); io.disconnect(); ro.disconnect(); vis = false; s.traverse(o => { o.geometry?.dispose(); [o.material].flat().forEach(m => m?.map?.dispose()); }); ren.dispose(); ren.domElement.remove(); ui.remove(); },
     _jump(i, z) { size(); if (z || !grid) goTo(i, z); else overview(); Object.assign(cur, to); wake(4000); }, _info: () => ren.info.render,
   };
 }

@@ -17,7 +17,14 @@ export type Project = {
   specs?: string;   // detail view: size, material, revisions
 };
 
-export const PROJECTS: Project[] = [];
+// Same titles as in HQ: the cutouts, drawings and stand-in words in src/gallery3d/display.ts are matched by title.
+// Keep it to what HQ shows, so a visitor who can't reach the server (ad blocker, outage) still sees the real work.
+export const PROJECTS: Project[] = [
+  { title: 'Dragon egg', category: '', desc: '' },
+  { title: 'Retractable katana', category: '', desc: '' },
+  { title: 'Julius Caesar Bust', category: '', desc: '' },
+  { title: 'Rigged Male Doll', category: '', desc: '' },
+];
 
 /** A gallery card's content, from this list or from HQ. Photos are ready-to-use addresses. */
 export type GalleryItem = Omit<Project, 'images'> & { images: string[]; price?: string; etsy?: string };

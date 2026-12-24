@@ -106,6 +106,8 @@ type Item = GalleryItem & Display;
 let items: Item[] = [], gal: Gallery | null = null;
 const askLink = (p: Item) => mailto(`Question about: ${p.title}`, `Hi Mike,\n\nI saw the ${p.title} on your site and I'm interested. `);
 const similarLink = (p: Item) => mailto(`Something similar to: ${p.title}`, `Hi Mike,\n\nI'd like something similar to the ${p.title}. Here's what I have in mind: `);
+const FAILED = '<p class="g3-load">The gallery didn’t load. Refresh the page to try again.</p>';
+let rebuilds = 0;
 async function openGallery(list: GalleryItem[]) {
   items = withDisplay(list);
   const el = $('#gal');
@@ -118,8 +120,19 @@ async function openGallery(list: GalleryItem[]) {
       onStart: () => jump('custom'), onPhotos: p => openPj(items.indexOf(p)),
       onEtsy: p => trackEtsyClick(p.title, pad2(items.indexOf(p) + 1)),
       onEdge: M ? dir => step(dir) : undefined,
+      onLost: () => { // the browser reset its graphics: build the wall again (a few times at most)
+        gal?.destroy(); gal = null; el.classList.remove('g3-ready', 'g3-in', 'g3-over');
+        if (++rebuilds > 4) { el.innerHTML = FAILED; return; }
+        el.innerHTML = '<p class="g3-load">Loading the gallery</p>';
+        openGallery(list);
+      },
     });
-  } catch { el.innerHTML = '<p class="g3-load">The gallery didn’t load. Refresh the page to try again.</p>'; }
+    try { sessionStorage.removeItem('mm-reload'); } catch { /* storage blocked */ }
+  } catch {
+    // Most likely an old saved copy of this page, asking for a file the last update replaced. Fetch the page again, once.
+    try { if (!side && navigator.onLine && !sessionStorage.getItem('mm-reload')) { sessionStorage.setItem('mm-reload', '1'); location.reload(); return; } } catch { /* storage blocked */ }
+    el.innerHTML = FAILED;
+  }
 }
 
 // ---------------------------------------------------------------- project detail
@@ -648,5 +661,5 @@ track();
 }
 
 // ---------------------------------------------------------------- live settings and gallery, from HQ
-liveGallery().then(live => openGallery(live?.length ? live : BUILT_IN));
+liveGallery().then(live => openGallery(live ?? BUILT_IN));
 applySiteConfig(() => { if (side) showClosed(side === 'l' ? formL : formR); });
